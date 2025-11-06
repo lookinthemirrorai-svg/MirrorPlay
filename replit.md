@@ -1,0 +1,124 @@
+# Mirror Play - Emotional Intelligence Practice
+
+## Overview
+
+Mirror Play is a web application designed to help users build self-awareness and communication skills through daily tone challenges with AI-powered feedback. Users respond to communication prompts, receive instant tone analysis from OpenAI's GPT-5, and track their progress through gamification features including streaks, points, and achievement badges. The application focuses on emotional safety through a calming, wellness-focused design inspired by Headspace and Duolingo.
+
+## User Preferences
+
+Preferred communication style: Simple, everyday language.
+
+## System Architecture
+
+### Frontend Architecture
+
+**Framework & Build System**
+- React 18+ with TypeScript using Vite as the build tool
+- Single-page application (SPA) with client-side routing via Wouter
+- Component-based architecture using functional components with hooks
+
+**UI Components & Styling**
+- Shadcn UI component library (New York style variant) built on Radix UI primitives
+- Tailwind CSS for styling with custom design tokens matching wellness-focused brand guidelines
+- Framer Motion for animations and transitions
+- Custom color palette: Soft Ivory backgrounds, Warm/Sandstone accents, Charcoal text
+- Inter font family from Google Fonts (weights: 400, 500, 600)
+
+**State Management**
+- TanStack Query (React Query) for server state management and API caching
+- Local React state (useState) for UI state
+- Custom query client configuration with infinite stale time and disabled auto-refetch
+
+**Key Features**
+- Daily challenge system with prompt rotation
+- Real-time tone analysis with visual feedback (ProgressMeter component)
+- Gamification: streak tracking, points system, badge collection
+- Session history with recent practice view
+- Responsive design with mobile-first approach (breakpoints: 640px, 768px, 1024px)
+
+### Backend Architecture
+
+**Server Framework**
+- Express.js server with TypeScript
+- Development mode uses Vite middleware for HMR
+- Production mode serves static built files
+
+**API Endpoints**
+- `POST /api/analyze` - Analyzes user text input for emotional tone
+- Session management and user progress tracking endpoints
+- Anonymous user support (default userId: "anonymous")
+
+**Data Flow**
+1. User submits text response to daily prompt
+2. Backend calls OpenAI GPT-5 API for tone analysis
+3. Session record created in database
+4. User progress updated (streak, points, badges)
+5. Results returned to frontend with new badges earned
+
+### Data Storage
+
+**ORM & Database**
+- Drizzle ORM for type-safe database operations
+- PostgreSQL database (configured via DATABASE_URL environment variable)
+- Neon Serverless driver for PostgreSQL connections
+
+**Schema Design**
+Three main tables:
+1. **users** - User authentication (id, username, password)
+2. **sessions** - Practice session records (id, userId, text, tone, score, tips, createdAt)
+3. **userProgress** - Gamification data (id, userId, currentStreak, totalPractices, totalPoints, badges, lastPracticeDate)
+
+**In-Memory Fallback**
+- MemStorage class provides in-memory storage implementation
+- Used when database is unavailable or for testing
+- Implements same IStorage interface as database layer
+
+### External Dependencies
+
+**OpenAI Integration**
+- GPT-5 model for tone analysis (latest model as of August 2025)
+- Structured JSON responses for tone categorization
+- Tone categories: calm, curious, neutral, defensive, tense, empathetic, assertive
+- Scoring system: 0-100 scale for tone effectiveness
+- Returns actionable tips for improving communication
+
+**Third-Party UI Libraries**
+- Radix UI primitives for accessible component patterns
+- Embla Carousel for carousels
+- Lucide React for icons
+- React Hook Form with Zod validation
+- date-fns for date formatting
+
+**Authentication**
+- Password-based authentication (schema defined, implementation may be minimal)
+- Session management using connect-pg-simple for PostgreSQL session store
+
+### Design System
+
+**Core Principles**
+- Emotional safety through non-judgmental visuals
+- Progress celebration without stress
+- Clarity over decoration
+- Breathing room for reflection
+
+**Layout System**
+- Max container width: 1200px
+- Consistent spacing units (Tailwind: 2, 3, 4, 6, 8, 12, 16, 20)
+- Single column mobile, 2-column desktop layouts
+- Component padding: p-4 to p-6
+- Card-based UI with subtle borders and shadows
+
+**Typography Hierarchy**
+- H1 (App Title): 32px/40px, weight 600
+- H2 (Section Headers): 24px/32px, weight 600
+- H3 (Card Titles): 18px/24px, weight 500
+- Body: 16px/24px, weight 400
+- Small Text: 14px/20px, weight 400
+
+**Color Tokens**
+- Background: Soft Ivory (#F8F6F2)
+- Cards: Pure white (#FFFFFF)
+- Primary: Warm (#B0A8A0)
+- Accent: Sandstone (#D8CBB0)
+- Text: Charcoal (#2B2B2B)
+- Special: Lavender (#C4B8D3)

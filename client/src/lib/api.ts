@@ -1,0 +1,93 @@
+const API_BASE = import.meta.env.VITE_API_URL || "";
+
+export interface ToneAnalysisResponse {
+  session: {
+    id: string;
+    userId: string | null;
+    text: string;
+    tone: string;
+    score: number;
+    tips: string[] | null;
+    createdAt: string;
+  };
+  result: {
+    tone: string;
+    score: number;
+    tips: string[];
+    explanation: string;
+  };
+  newBadges: string[];
+}
+
+export interface Session {
+  id: string;
+  userId: string | null;
+  text: string;
+  tone: string;
+  score: number;
+  tips: string[] | null;
+  createdAt: string;
+}
+
+export interface UserProgress {
+  id: string;
+  userId: string | null;
+  currentStreak: number;
+  totalPractices: number;
+  totalPoints: number;
+  badges: string[];
+  lastPracticeDate: string | null;
+}
+
+export async function analyzeText(text: string): Promise<ToneAnalysisResponse> {
+  const response = await fetch(`${API_BASE}/api/analyze`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text }),
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Failed to analyze" }));
+    throw new Error(error.error || "Failed to analyze tone");
+  }
+
+  return response.json();
+}
+
+export async function getSessions(limit: number = 20): Promise<Session[]> {
+  const response = await fetch(`${API_BASE}/api/sessions?limit=${limit}`);
+  
+  if (!response.ok) {
+    throw new Error("Failed to fetch sessions");
+  }
+
+  return response.json();
+}
+
+export async function getUserProgress(): Promise<UserProgress> {
+  const response = await fetch(`${API_BASE}/api/progress`);
+  
+  if (!response.ok) {
+    throw new Error("Failed to fetch progress");
+  }
+
+  return response.json();
+}
+
+export async function generateSpeech(text: string, voice: string = "nova"): Promise<Blob> {
+  const response = await fetch(`${API_BASE}/api/tts`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ text, voice }),
+  });
+
+  if (!response.ok) {
+    throw new Error("Failed to generate speech");
+  }
+
+  return response.blob();
+}

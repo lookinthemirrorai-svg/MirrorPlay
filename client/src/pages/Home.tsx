@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import ChallengeCard from "@/components/ChallengeCard";
 import ResponseInput from "@/components/ResponseInput";
@@ -6,8 +6,9 @@ import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { analyzeText, getUserProgress, type UserProgress } from "@/lib/api";
+import { useToast } from "@/hooks/use-toast";
 
-// todo: remove mock functionality
 const DAILY_PROMPTS = [
   {
     prompt: "Describe how you feel when someone interrupts you during an important conversation.",
@@ -28,45 +29,69 @@ type PracticeState = "idle" | "responding" | "analyzing" | "results";
 export default function Home() {
   const [practiceState, setPracticeState] = useState<PracticeState>("idle");
   const [responseText, setResponseText] = useState("");
-  const [results, setResults] = useState<{ tone: string; score: number; tips: string[] } | null>(null);
-  
-  // todo: remove mock functionality
-  const [mockProgress] = useState({
-    currentStreak: 7,
-    totalPractices: 23,
-    totalPoints: 1840
-  });
+  const [results, setResults] = useState<{ tone: string; score: number; tips: string[]; explanation: string } | null>(null);
+  const [progress, setProgress] = useState<UserProgress | null>(null);
+  const [newBadges, setNewBadges] = useState<string[]>([]);
+  const { toast } = useToast();
 
   const currentPrompt = DAILY_PROMPTS[0];
+
+  useEffect(() => {
+    loadProgress();
+  }, []);
+
+  const loadProgress = async () => {
+    try {
+      const data = await getUserProgress();
+      setProgress(data);
+    } catch (error) {
+      console.error("Failed to load progress:", error);
+      toast({
+        title: "Warning",
+        description: "Could not load your progress stats. They will update after your next practice.",
+        variant: "default",
+      });
+    }
+  };
 
   const handleStartPractice = () => {
     setPracticeState("responding");
     setResponseText("");
     setResults(null);
+    setNewBadges([]);
   };
 
-  const handleSubmitResponse = () => {
+  const handleSubmitResponse = async () => {
     if (!responseText.trim()) return;
     
     setPracticeState("analyzing");
     
-    // todo: remove mock functionality - simulate AI analysis
-    setTimeout(() => {
-      const mockTones = ["calm", "curious", "neutral", "defensive"];
-      const randomTone = mockTones[Math.floor(Math.random() * mockTones.length)];
-      const randomScore = 60 + Math.floor(Math.random() * 35);
+    try {
+      const response = await analyzeText(responseText.trim());
       
-      setResults({
-        tone: randomTone,
-        score: randomScore,
-        tips: [
-          "Pause for 2 seconds before responding",
-          "Practice paraphrasing what you heard first",
-          "Use 'I feel' statements to express yourself clearly"
-        ]
-      });
+      setResults(response.result);
+      setNewBadges(response.newBadges);
       setPracticeState("results");
-    }, 1500);
+      
+      // Reload progress to get updated stats
+      await loadProgress();
+      
+      // Show toast for new badges
+      if (response.newBadges.length > 0) {
+        toast({
+          title: "🎉 New Achievement!",
+          description: `You earned: ${response.newBadges.join(", ")}`,
+        });
+      }
+    } catch (error: any) {
+      console.error("Analysis error:", error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to analyze your response. Please try again.",
+        variant: "destructive",
+      });
+      setPracticeState("responding");
+    }
   };
 
   const handleRetry = () => {
@@ -95,11 +120,13 @@ export default function Home() {
           </p>
         </motion.div>
 
-        <StreakCounter
-          currentStreak={mockProgress.currentStreak}
-          totalPractices={mockProgress.totalPractices}
-          totalPoints={mockProgress.totalPoints}
-        />
+        {progress && (
+          <StreakCounter
+            currentStreak={progress.currentStreak}
+            totalPractices={progress.totalPractices}
+            totalPoints={progress.totalPoints}
+          />
+        )}
 
         <AnimatePresence mode="wait">
           {practiceState === "idle" && (
