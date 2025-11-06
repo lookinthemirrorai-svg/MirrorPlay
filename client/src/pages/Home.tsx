@@ -140,6 +140,8 @@ export default function Home() {
               <ChallengeCard
                 prompt={currentPrompt.prompt}
                 scenario={currentPrompt.scenario}
+                enableVoice={true}
+                autoPlayVoice={false}
               />
               <Button
                 onClick={handleStartPractice}
@@ -164,6 +166,8 @@ export default function Home() {
               <ChallengeCard
                 prompt={currentPrompt.prompt}
                 scenario={currentPrompt.scenario}
+                enableVoice={true}
+                autoPlayVoice={false}
               />
               <ResponseInput
                 value={responseText}
