@@ -1,0 +1,67 @@
+import { useEffect, useState } from "react";
+import Meter from "./components/Meter.jsx";
+import { analyzeText, recentSessions, clearSessions, leaderboard } from "./lib/api.js";
+
+const COLORS = { warm:"#B0A8A0", sand:"#D8CBB0", coal:"#2B2B2B", ivory:"#F8F6F2", lav:"#C4B8D3" };
+
+export default function App() {
+  const [text, setText] = useState("");
+  const [res, setRes] = useState(null);
+  const [list, setList] = useState([]);
+  const [lb, setLb] = useState([]);
+
+  const refresh = async () => {
+    setList(await recentSessions());
+    setLb(await leaderboard());
+  };
+
+  useEffect(() => { refresh(); }, []);
+
+  async function run() {
+    if (!text.trim()) return;
+    const out = await analyzeText(text.trim());
+    setRes(out);
+    setText("");
+    refresh();
+  }
+
+  return (
+    <div style={{ minHeight:"100vh", background:COLORS.ivory, color:COLORS.coal, padding:"20px" }}>
+      <h1 style={{ marginBottom:8 }}>Mirror Play — Daily Challenge</h1>
+      <p style={{ opacity:.8, marginTop:0 }}>Type a response to today’s prompt and get instant tone feedback.</p>
+
+      <textarea
+        value={text}
+        onChange={(e)=>setText(e.target.value)}
+        placeholder="e.g., 'I feel unheard when...'"
+        style={{ width:"100%", height:120, padding:12, borderRadius:12, border:`1px solid ${COLORS.warm}`, background:COLORS.ivory }}
+      />
+      <div style={{ marginTop:10, display:"flex", gap:8 }}>
+        <button onClick={run} style={{ background:COLORS.warm, color:COLORS.ivory, border:"none", borderRadius:10, padding:"10px 14px" }}>Start Practice</button>
+        <button onClick={async ()=>{ await clearSessions(); setRes(null); refresh(); }} style={{ background:COLORS.coal, color:COLORS.ivory, border:"none", borderRadius:10, padding:"10px 14px" }}>Clear</button>
+      </div>
+
+      {res && (
+        <div style={{ marginTop:16, padding:16, border:`1px solid ${COLORS.warm}`, borderRadius:12, background: "#fff" }}>
+          <h3 style={{ marginTop:0 }}>Results</h3>
+          <Meter score={res.score} label={res.label} />
+          <ul style={{ marginTop:10 }}>
+            {(res.tips||[]).map((t,i)=><li key={i}>{t}</li>)}
+          </ul>
+          <div style={{ fontSize:12, opacity:.6 }}>v {res.v}{res.mock ? " · mock mode" : ""}</div>
+        </div>
+      )}
+
+      <div style={{ display:"grid", gridTemplateColumns:"1fr 1fr", gap:16, marginTop:16 }}>
+        <div style={{ padding:16, border:`1px solid ${COLORS.warm}`, borderRadius:12, background:"#fff" }}>
+          <h3 style={{ marginTop:0 }}>Recent Sessions</h3>
+          <ol>{list.slice().reverse().map(s=> <li key={s.id}>{new Date(s.ts).toLocaleTimeString()} — {s.result?.label} ({s.result?.score})</li>)}</ol>
+        </div>
+        <div style={{ padding:16, border:`1px solid ${COLORS.warm}`, borderRadius:12, background:"#fff" }}>
+          <h3 style={{ marginTop:0 }}>Leaderboard</h3>
+          <ol>{lb.map((r,i)=><li key={i}>{r.user}: {r.points}</li>)}</ol>
+        </div>
+      </div>
+    </div>
+  );
+}
