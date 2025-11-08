@@ -4,6 +4,7 @@ import ChallengeCard from "@/components/ChallengeCard";
 import EnhancedVoiceRecorder, { type RecordingResult } from "@/components/EnhancedVoiceRecorder";
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
+import MirrorBackground from "@/components/MirrorBackground";
 import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { analyzeText, getUserProgress, type UserProgress } from "@/lib/api";
@@ -140,8 +141,9 @@ export default function Home() {
   };
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-4xl mx-auto px-4 py-8 space-y-6">
+    <div className="min-h-screen bg-background relative">
+      <MirrorBackground />
+      <div className="max-w-4xl mx-auto px-4 py-8 space-y-6 relative z-10">
         <motion.div
           initial={{ opacity: 0, y: -20 }}
           animate={{ opacity: 1, y: 0 }}

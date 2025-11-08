@@ -134,14 +134,29 @@
 
 ---
 
+## Background & Atmosphere
+
+**Mirror Background**:
+- Large oval mirror element centered in viewport
+- Pinkish-purple gradient (Philips Hue inspired): #E879F9 to #C084FC
+- Positioned behind content (z-index: 0)
+- Subtle animations:
+  - Gentle pulse (8s cycle, scale 1.0 → 1.05)
+  - Soft glow effect (6s cycle)
+  - Ambient floating particles
+- Opacity: 15-25% for subtle presence
+- Blur: 60-100px for soft edges
+- Purpose: Creates calming, reflective atmosphere for avatar interactions
+
 ## Animation & Transitions
 
-**Minimal Motion Philosophy**:
-- Use sparingly for feedback and state changes only
-- No decorative or ambient animations
-- No page-load animations
+**Ambient Motion**:
+- Mirror pulse animation: 8s ease-in-out infinite
+- Glow breathing effect: 6s ease-in-out infinite
+- Floating particles: 7-9s cycles with varied timing
+- All background animations are subtle and calming
 
-**Allowed Transitions**:
+**Interactive Transitions**:
 - Meter fill: 0.3s width transition
 - Button states: 0.2s opacity/transform
 - Card entry: Simple fade-in (0.2s)

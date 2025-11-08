@@ -64,6 +64,10 @@
 
   --accent-foreground: 0 0% 17%;
 
+  /* Mirror/Hue colors - pinkish-purple like Philips Hue */
+  --mirror-glow: 300 76% 72%;
+  --mirror-glow-secondary: 280 68% 65%;
+
   --destructive: 8 48% 58%;
 
   --destructive-foreground: 40 12% 99%;
@@ -120,6 +124,27 @@
   /* Fallback for older browsers */
   --destructive-border: hsl(var(--destructive));
   --destructive-border: hsl(from hsl(var(--destructive)) h s calc(l + var(--opaque-button-border-intensity)) / alpha);
+}
+
+/* Mirror background animations */
+@keyframes mirror-pulse {
+  0%, 100% {
+    transform: scale(1) translateY(0);
+    opacity: 0.15;
+  }
+  50% {
+    transform: scale(1.05) translateY(-10px);
+    opacity: 0.25;
+  }
+}
+
+@keyframes mirror-glow {
+  0%, 100% {
+    filter: blur(80px) brightness(1);
+  }
+  50% {
+    filter: blur(100px) brightness(1.2);
+  }
 }
 
 .dark {
