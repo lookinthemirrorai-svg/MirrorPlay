@@ -39,6 +39,7 @@ export default function Home() {
     const saved = localStorage.getItem("mirrorPlayMode");
     return (saved === "avatar" || saved === "text") ? saved : "text";
   });
+  const [isRecording, setIsRecording] = useState(false);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -212,6 +213,7 @@ export default function Home() {
                 scenario="Communication Challenge"
                 enableVoice={true}
                 autoPlayVoice={mode === "avatar"}
+                enableAvatar={mode === "avatar"}
               />
               <Button
                 onClick={handleStartPractice}
@@ -238,9 +240,13 @@ export default function Home() {
                 scenario="Communication Challenge"
                 enableVoice={true}
                 autoPlayVoice={true}
+                enableAvatar={mode === "avatar"}
+                isListening={isRecording}
               />
               <EnhancedVoiceRecorder 
                 onRecordingComplete={handleRecordingComplete}
+                onRecordingStart={() => setIsRecording(true)}
+                onRecordingStop={() => setIsRecording(false)}
               />
             </motion.div>
           )}

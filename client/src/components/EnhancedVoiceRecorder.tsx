@@ -22,9 +22,11 @@ export interface RecordingResult {
 
 interface EnhancedVoiceRecorderProps {
   onRecordingComplete: (result: RecordingResult) => void;
+  onRecordingStart?: () => void;
+  onRecordingStop?: () => void;
 }
 
-export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedVoiceRecorderProps) {
+export default function EnhancedVoiceRecorder({ onRecordingComplete, onRecordingStart, onRecordingStop }: EnhancedVoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -202,6 +204,9 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       recognitionRef.current.start();
       collectMetrics();
       
+      // Notify parent that recording started
+      onRecordingStart?.();
+      
     } catch (error) {
       console.error('Failed to start recording:', error);
       toast({
@@ -216,6 +221,9 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
     // Update recording state immediately
     isRecordingRef.current = false;
     setIsRecording(false);
+    
+    // Notify parent that recording stopped
+    onRecordingStop?.();
     
     // Stop animation frame
     if (animationFrameRef.current) {

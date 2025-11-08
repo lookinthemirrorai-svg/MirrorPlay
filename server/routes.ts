@@ -32,7 +32,8 @@ export function registerRoutes(app: Express, storage: IStorage) {
       }
       const text = parsed.data.text.trim();
 
-      const result = await analyzeTone(text);
+      // Pass vocal metrics to tone analysis if available
+      const result = await analyzeTone(text, parsed.data.vocalMetrics);
 
       // Validate DB payload right before insert
       const sessionInsert = insertSessionSchema.parse({

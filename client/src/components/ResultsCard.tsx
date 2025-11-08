@@ -2,16 +2,9 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
-import { RefreshCw, TrendingUp, Check, Activity, Shield } from "lucide-react";
+import { RefreshCw, TrendingUp, Check, Activity, Shield, Target } from "lucide-react";
 import { motion } from "framer-motion";
-
-interface VocalMetrics {
-  avgPitch: number;
-  avgVolume: number;
-  speakingRate: number;
-  pitchVariance?: number;
-  confidenceScore?: number;
-}
+import { analyzeVocalMetrics, type VocalMetrics } from "@/lib/vocalCoach";
 
 interface ResultsCardProps {
   tone: string;
@@ -22,44 +15,9 @@ interface ResultsCardProps {
   onContinue?: () => void;
 }
 
-function getVocalFeedback(metrics: VocalMetrics): string[] {
-  const feedback: string[] = [];
-  
-  if (metrics.avgPitch > 0) {
-    if (metrics.avgPitch > 240) {
-      feedback.push(`Your pitch is ${metrics.avgPitch}Hz. Try lowering to 180-220Hz for more authority.`);
-    } else if (metrics.avgPitch < 140) {
-      feedback.push(`Your pitch is ${metrics.avgPitch}Hz. Try raising it slightly to 160-200Hz for better clarity.`);
-    } else {
-      feedback.push(`Your pitch (${metrics.avgPitch}Hz) is in a good range for clear communication.`);
-    }
-  }
-  
-  if (metrics.avgVolume > -60) {
-    if (metrics.avgVolume > -15) {
-      feedback.push(`Volume is strong (${metrics.avgVolume}dB). Great projection!`);
-    } else if (metrics.avgVolume < -30) {
-      feedback.push(`Volume is low (${metrics.avgVolume}dB). Speak louder for better engagement.`);
-    } else {
-      feedback.push(`Volume (${metrics.avgVolume}dB) is well-balanced.`);
-    }
-  }
-  
-  if (metrics.speakingRate > 0) {
-    if (metrics.speakingRate > 160) {
-      feedback.push(`Speaking at ${metrics.speakingRate} WPM. Slow down to 120-150 WPM for clarity.`);
-    } else if (metrics.speakingRate < 100) {
-      feedback.push(`Speaking at ${metrics.speakingRate} WPM. Speed up to 120-140 WPM for energy.`);
-    } else {
-      feedback.push(`Speaking rate (${metrics.speakingRate} WPM) is ideal for understanding.`);
-    }
-  }
-  
-  return feedback;
-}
-
 export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
-  const vocalFeedback = vocalMetrics ? getVocalFeedback(vocalMetrics) : [];
+  // Use the vocal coach to generate comprehensive feedback
+  const vocalCoaching = vocalMetrics ? analyzeVocalMetrics(vocalMetrics, tone) : null;
   
   const getConfidenceDisplay = (confidenceScore: number) => {
     if (confidenceScore >= 0.85) {
@@ -105,14 +63,14 @@ export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, 
             </ul>
           </div>
 
-          {vocalFeedback.length > 0 && (
+          {vocalCoaching && vocalCoaching.vocalFeedback.length > 0 && (
             <div className="space-y-3">
               <h4 className="text-sm font-medium flex items-center gap-2">
                 <Activity className="w-4 h-4" />
                 Vocal Delivery Feedback
               </h4>
               <ul className="space-y-2">
-                {vocalFeedback.map((feedback, index) => (
+                {vocalCoaching.vocalFeedback.map((feedback, index) => (
                   <motion.li
                     key={index}
                     initial={{ opacity: 0, x: -10 }}
@@ -126,20 +84,62 @@ export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, 
                   </motion.li>
                 ))}
               </ul>
+              {vocalCoaching.overallAssessment && (
+                <motion.p
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: (tips.length + vocalCoaching.vocalFeedback.length) * 0.1 }}
+                  className="text-sm text-muted-foreground italic mt-2"
+                >
+                  {vocalCoaching.overallAssessment}
+                </motion.p>
+              )}
             </div>
+          )}
+
+          {vocalCoaching && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="p-4 rounded-lg bg-primary/5 border border-primary/20"
+            >
+              <div className="flex items-center gap-2 mb-3">
+                <Target className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium">Ideal Targets for {tone}</span>
+              </div>
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <span className="text-muted-foreground">Pitch:</span>
+                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.pitchRange}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Volume:</span>
+                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.volumeRange}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Pace:</span>
+                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.speakingRate}</span>
+                </div>
+                <div>
+                  <span className="text-muted-foreground">Variance:</span>
+                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.pitchVariance}</span>
+                </div>
+              </div>
+            </motion.div>
           )}
 
           {vocalMetrics?.confidenceScore !== undefined && (
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
+              transition={{ delay: 0.4 }}
               className="p-4 rounded-lg bg-accent/5 border border-accent/20"
             >
               <div className="flex items-center justify-between gap-3">
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-muted-foreground" />
-                  <span className="text-sm font-medium">Analysis Confidence</span>
+                  <span className="text-sm font-medium">Recording Quality</span>
                 </div>
                 <Badge 
                   variant={getConfidenceDisplay(vocalMetrics.confidenceScore).variant}

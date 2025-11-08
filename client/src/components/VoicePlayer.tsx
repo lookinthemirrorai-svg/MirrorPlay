@@ -80,6 +80,7 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
       audio.addEventListener('error', () => {
         setIsPlaying(false);
         setIsLoading(false);
+        onPlayEnd?.(); // Notify parent that playback ended (even on error)
         toast({
           title: "Playback Error",
           description: "Could not play audio. Please try again.",
