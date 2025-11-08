@@ -34,11 +34,13 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
   const metricsHistoryRef = useRef<VocalMetrics[]>([]);
   const animationFrameRef = useRef<number | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const transcriptRef = useRef<string>("");
+  const isRecordingRef = useRef<boolean>(false);
   
   const { toast } = useToast();
 
+  // Initialize speech recognition ONCE
   useEffect(() => {
-    // Check browser support
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     
     if (!SpeechRecognition) {
@@ -51,7 +53,6 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       return;
     }
 
-    // Initialize Speech Recognition
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
@@ -73,11 +74,10 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       }
 
       if (final) {
-        const newTranscript = transcript + final;
-        setTranscript(newTranscript);
+        transcriptRef.current = transcriptRef.current + final;
+        setTranscript(transcriptRef.current);
         setInterimTranscript('');
         
-        // Update word count for WPM calculation
         if (vocalAnalyzerRef.current) {
           for (let i = 0; i < wordCount; i++) {
             vocalAnalyzerRef.current.onWordDetected();
@@ -98,6 +98,11 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
           description: "Please allow microphone access to use voice input.",
           variant: "destructive",
         });
+        setIsRecording(false);
+        isRecordingRef.current = false;
+      } else if (event.error === 'aborted') {
+        // Ignore aborted errors - they happen during normal stop operations
+        return;
       } else if (event.error !== 'no-speech') {
         toast({
           title: "Recognition Error",
@@ -105,17 +110,14 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
           variant: "destructive",
         });
       }
-      
-      stopRecording();
     };
 
     recognition.onend = () => {
-      if (isRecording) {
+      if (isRecordingRef.current) {
         try {
           recognition.start();
         } catch (e) {
           console.error('Failed to restart recognition:', e);
-          stopRecording();
         }
       }
     };
@@ -124,16 +126,20 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
 
     return () => {
       if (recognitionRef.current) {
-        recognitionRef.current.stop();
+        try {
+          recognitionRef.current.stop();
+        } catch (e) {
+          // Ignore errors on cleanup
+        }
       }
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [transcript, isRecording]);
+  }, []); // Empty dependency array - only initialize once
 
   const startRecording = async () => {
-    if (!isSupported) return;
+    if (!isSupported || !recognitionRef.current) return;
 
     try {
       // Get microphone stream
@@ -148,7 +154,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       
       // Start real-time metrics collection
       const collectMetrics = () => {
-        if (!isRecording || !vocalAnalyzerRef.current) return;
+        if (!isRecordingRef.current || !vocalAnalyzerRef.current) return;
         
         const metrics = vocalAnalyzerRef.current.getMetrics();
         setCurrentMetrics(metrics);
@@ -157,12 +163,17 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
         animationFrameRef.current = requestAnimationFrame(collectMetrics);
       };
       
-      // Reset and start
+      // Reset state
+      transcriptRef.current = '';
       setTranscript('');
       setInterimTranscript('');
       setSpeakingRate(0);
       
+      // Update recording state
+      isRecordingRef.current = true;
       setIsRecording(true);
+      
+      // Start recognition
       recognitionRef.current.start();
       collectMetrics();
       
@@ -177,6 +188,8 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
   };
 
   const stopRecording = () => {
+    // Update recording state immediately
+    isRecordingRef.current = false;
     setIsRecording(false);
     
     // Stop animation frame
@@ -187,7 +200,11 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
     
     // Stop speech recognition
     if (recognitionRef.current) {
-      recognitionRef.current.stop();
+      try {
+        recognitionRef.current.stop();
+      } catch (e) {
+        // Ignore errors when stopping
+      }
     }
     
     // Stop microphone stream
@@ -227,14 +244,16 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       vocalAnalyzerRef.current = null;
     }
     
-    // Always call onRecordingComplete if we have a transcript
-    if (transcript.trim()) {
+    // Use transcriptRef to get the final transcript
+    const finalTranscript = transcriptRef.current.trim();
+    
+    if (finalTranscript) {
       console.log('[VoiceRecorder] Completing recording:', { 
-        transcriptLength: transcript.trim().length,
+        transcriptLength: finalTranscript.length,
         vocalMetrics 
       });
       onRecordingComplete({
-        transcript: transcript.trim(),
+        transcript: finalTranscript,
         vocalMetrics,
       });
     } else {
@@ -243,6 +262,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
   };
 
   const clearTranscript = () => {
+    transcriptRef.current = '';
     setTranscript('');
     setInterimTranscript('');
   };
