@@ -11,7 +11,7 @@ export default function MirrorBackground() {
         transition={{ duration: 1.5, ease: "easeOut" }}
       >
         <div
-          className="relative w-[900px] h-[1100px] md:w-[1000px] md:h-[1200px]"
+          className="relative w-[1200px] h-[1400px]"
           style={{
             animation: "mirror-pulse 8s ease-in-out infinite",
           }}
@@ -75,17 +75,17 @@ export default function MirrorBackground() {
         </div>
       </motion.div>
 
-      {/* Ambient particles - BRIGHT */}
+      {/* Additional glow layers near center for unified look */}
       <motion.div
-        className="absolute top-[20%] left-[15%] w-48 h-48 rounded-full"
+        className="absolute top-[40%] left-[35%] w-64 h-64 rounded-full"
         style={{
           background: `radial-gradient(circle, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow)) 40%, transparent 85%)`,
-          filter: "blur(35px)",
+          filter: "blur(50px)",
         }}
         animate={{
-          y: [0, -20, 0],
-          x: [0, 10, 0],
-          scale: [1, 1.2, 1],
+          y: [0, -15, 0],
+          x: [0, 8, 0],
+          scale: [1, 1.15, 1],
         }}
         transition={{
           duration: 7,
@@ -95,15 +95,15 @@ export default function MirrorBackground() {
       />
       
       <motion.div
-        className="absolute bottom-[25%] right-[12%] w-56 h-56 rounded-full"
+        className="absolute top-[45%] right-[35%] w-72 h-72 rounded-full"
         style={{
           background: `radial-gradient(circle, hsl(var(--mirror-glow-secondary)) 0%, hsl(var(--mirror-glow-secondary)) 40%, transparent 85%)`,
-          filter: "blur(40px)",
+          filter: "blur(55px)",
         }}
         animate={{
-          y: [0, 20, 0],
-          x: [0, -15, 0],
-          scale: [1, 1.15, 1],
+          y: [0, 15, 0],
+          x: [0, -8, 0],
+          scale: [1, 1.12, 1],
         }}
         transition={{
           duration: 9,
