@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import ChallengeCard from "@/components/ChallengeCard";
-import ResponseInput from "@/components/ResponseInput";
+import VoiceRecorder from "@/components/VoiceRecorder";
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import { Sparkles } from "lucide-react";
@@ -167,12 +167,10 @@ export default function Home() {
                 prompt={currentPrompt.prompt}
                 scenario={currentPrompt.scenario}
                 enableVoice={true}
-                autoPlayVoice={false}
+                autoPlayVoice={true}
               />
-              <ResponseInput
-                value={responseText}
-                onChange={setResponseText}
-                placeholder="Type your honest response here..."
+              <VoiceRecorder 
+                onTranscriptChange={setResponseText}
               />
               <Button
                 onClick={handleSubmitResponse}
