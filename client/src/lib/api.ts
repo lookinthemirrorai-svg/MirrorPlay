@@ -128,3 +128,23 @@ export async function generateSpeech(text: string, voice: string = "nova"): Prom
 
   return response.blob();
 }
+
+export interface DailyChallenge {
+  challenge: {
+    id: number;
+    type: string;
+    prompt: string;
+    category: string;
+  };
+  nextResetAt: string;
+}
+
+export async function getDailyChallenge(): Promise<DailyChallenge> {
+  const response = await fetch(`${API_BASE}/api/daily-challenge`);
+  
+  if (!response.ok) {
+    throw new Error("Failed to fetch daily challenge");
+  }
+
+  return response.json();
+}

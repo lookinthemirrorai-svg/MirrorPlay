@@ -8,11 +8,11 @@ import EnhancedVoiceRecorder, { type RecordingResult } from "@/components/Enhanc
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import MirrorBackground from "@/components/MirrorBackground";
-import { Sparkles, BookOpen, MessageCircle } from "lucide-react";
+import MoodWheel from "@/components/MoodWheel";
+import { Sparkles, BookOpen, MessageCircle, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { analyzeText, getUserProgress, type UserProgress } from "@/lib/api";
+import { analyzeText, getUserProgress, getDailyChallenge, type UserProgress, type DailyChallenge } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-import { getRandomPrompt } from "@shared/questionBank";
 
 type PracticeState = "idle" | "responding" | "analyzing" | "results";
 type ModeType = "text" | "avatar";
@@ -35,7 +35,10 @@ export default function Home() {
   } | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
-  const [currentPrompt] = useState<string>(() => getRandomPrompt());
+  const [dailyChallenge, setDailyChallenge] = useState<DailyChallenge | null>(null);
+  const [currentPrompt, setCurrentPrompt] = useState<string>("");
+  const [timeUntilReset, setTimeUntilReset] = useState<string>("");
+  const [wheelAnimationComplete, setWheelAnimationComplete] = useState(false);
   const [mode, setMode] = useState<ModeType>(() => {
     const saved = localStorage.getItem("mirrorPlayMode");
     return (saved === "avatar" || saved === "text") ? saved : "text";
@@ -45,11 +48,52 @@ export default function Home() {
 
   useEffect(() => {
     loadProgress();
+    loadDailyChallenge();
   }, []);
 
   useEffect(() => {
     localStorage.setItem("mirrorPlayMode", mode);
   }, [mode]);
+
+  useEffect(() => {
+    if (!dailyChallenge) return;
+
+    const updateCountdown = () => {
+      const now = new Date();
+      const resetTime = new Date(dailyChallenge.nextResetAt);
+      const diff = resetTime.getTime() - now.getTime();
+
+      if (diff <= 0) {
+        loadDailyChallenge();
+        return;
+      }
+
+      const hours = Math.floor(diff / (1000 * 60 * 60));
+      const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+      
+      setTimeUntilReset(`${hours}h ${minutes}m`);
+    };
+
+    updateCountdown();
+    const interval = setInterval(updateCountdown, 60000);
+
+    return () => clearInterval(interval);
+  }, [dailyChallenge]);
+
+  const loadDailyChallenge = async () => {
+    try {
+      const challenge = await getDailyChallenge();
+      setDailyChallenge(challenge);
+      setCurrentPrompt(challenge.challenge.prompt);
+    } catch (error) {
+      console.error("Failed to load daily challenge:", error);
+      toast({
+        title: "Error",
+        description: "Could not load today's challenge. Please try again.",
+        variant: "destructive",
+      });
+    }
+  };
 
   const loadProgress = async () => {
     try {
@@ -166,6 +210,42 @@ export default function Home() {
           />
         )}
 
+        {dailyChallenge && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ delay: 0.2 }}
+          >
+            <MoodWheel
+              selectedCategory={dailyChallenge.challenge.category}
+              onAnimationComplete={() => setWheelAnimationComplete(true)}
+            />
+            
+            <Card className="mt-4" data-testid="card-daily-challenge-info">
+              <CardContent className="p-4">
+                <div className="flex flex-col md:flex-row items-center justify-between gap-4">
+                  <div className="text-center md:text-left">
+                    <h3 className="text-lg font-semibold capitalize" data-testid="text-current-category">
+                      Today's Focus: {dailyChallenge.challenge.category}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Daily challenge resets at midnight
+                    </p>
+                  </div>
+                  {timeUntilReset && (
+                    <div className="flex items-center gap-2 bg-muted px-4 py-2 rounded-md" data-testid="container-countdown">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm font-medium" data-testid="text-time-until-reset">
+                        New challenge in {timeUntilReset}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+        )}
+
         <Card data-testid="card-mode-toggle">
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-4">
@@ -201,7 +281,7 @@ export default function Home() {
         </Card>
 
         <AnimatePresence mode="wait">
-          {practiceState === "idle" && (
+          {practiceState === "idle" && dailyChallenge && (
             <motion.div
               key="idle"
               initial={{ opacity: 0 }}

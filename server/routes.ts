@@ -238,4 +238,69 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.status(500).json({ error: e.message ?? "Failed to generate speech" });
     }
   });
+
+  // Get daily challenge with date-based seeding
+  app.get("/api/daily-challenge", async (req, res) => {
+    try {
+      const { questionBank } = await import("@shared/questionBank");
+      
+      // Get today's date in YYYY-MM-DD format (local timezone)
+      const now = new Date();
+      const dateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+      
+      // Simple seeded random function
+      const seedRandom = (seed: string) => {
+        let hash = 0;
+        for (let i = 0; i < seed.length; i++) {
+          hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+          hash = hash & hash;
+        }
+        const x = Math.sin(Math.abs(hash)) * 10000;
+        return x - Math.floor(x);
+      };
+      
+      // Use date as seed to get consistent random for the day
+      const randomValue = seedRandom(dateString);
+      const questionIndex = Math.floor(randomValue * questionBank.length);
+      
+      // Map index to category
+      const getCategory = (index: number): string => {
+        // Question bank structure (125 total questions, indices 0-124):
+        // Workplace: 0-24 (25), Relationships: 25-49 (25), Boundaries: 50-69 (20),
+        // Empathy: 70-84 (15), Negotiation: 85-99 (15), Apologies: 100-109 (10),
+        // Feedback: 110-117 (8), Needs: 118-124 (7)
+        
+        if (index < 25) return "workplace";
+        if (index < 50) return "relationships";
+        if (index < 70) return "boundaries";
+        if (index < 85) return "empathy";
+        if (index < 100) return "negotiation";
+        if (index < 110) return "apologies";
+        if (index < 118) return "feedback";
+        if (index < 125) return "needs";
+        
+        throw new Error(`Invalid question index: ${index}. Question bank has 125 questions (indices 0-124).`);
+      };
+      
+      const category = getCategory(questionIndex);
+      const prompt = questionBank[questionIndex];
+      
+      // Calculate next reset (midnight local time)
+      const tomorrow = new Date(now);
+      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setHours(0, 0, 0, 0);
+      
+      res.json({
+        challenge: {
+          id: questionIndex,
+          type: "daily",
+          prompt,
+          category,
+        },
+        nextResetAt: tomorrow.toISOString(),
+      });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message ?? "Failed to get daily challenge" });
+    }
+  });
 }
