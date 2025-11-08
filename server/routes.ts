@@ -161,6 +161,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
   // Get user progress
   app.get("/api/progress", async (req, res) => {
     try {
+      // Disable caching to avoid 304 issues
+      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      
       const userId = "anonymous";
       let progress = await storage.getUserProgress(userId);
       
