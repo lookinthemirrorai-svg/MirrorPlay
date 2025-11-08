@@ -103,7 +103,6 @@ export class DatabaseStorage implements IStorage {
     if (!progress) {
       progress = await this.createUserProgress({ 
         userId,
-        currentStreak: 0,
         totalPractices: 0,
         totalPoints: 0,
         badges: [],
