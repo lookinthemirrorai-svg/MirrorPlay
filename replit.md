@@ -35,6 +35,9 @@ Preferred communication style: Simple, everyday language.
 - Multimodal vocal analysis: pitch tracking, volume monitoring, speaking rate calculation
 - Web Audio API integration for acoustic feature extraction
 - Speech Recognition API for voice-to-text transcription
+- Voice activity animations: pulsing rings around microphone button during active speech
+- Device metadata collection: captures browser, microphone, sample rate, echo cancellation, noise suppression
+- Confidence scoring: assesses recording quality based on device capabilities (0-1 score with high/medium/low levels)
 - Gamification: streak tracking, points system, badge collection (7 achievements)
 - Session history with recent practice view
 - Actionable vocal feedback (e.g., "Your pitch is 240Hz, lower to 180Hz for authority")
@@ -60,11 +63,13 @@ Preferred communication style: Simple, everyday language.
 1. User records voice response to daily prompt
 2. Web Audio API analyzes pitch (Hz), volume (dB), speaking rate (WPM)
 3. Speech Recognition API transcribes audio to text
-4. Frontend sends text + vocal metrics to POST /api/analyze
-5. Backend calls OpenAI GPT-5 API for tone analysis
-6. Session and vocal metrics records created in database
-7. User progress updated (streak, points, badges)
-8. Results returned to frontend with vocal feedback and new badges earned
+4. Device metadata collected (browser, mic label, sample rate, audio processing settings)
+5. Confidence score calculated based on device quality assessment
+6. Frontend sends text + vocal metrics (including device info and confidence score) to POST /api/analyze
+7. Backend calls OpenAI GPT-5 API for tone analysis
+8. Session and vocal metrics records created in database with confidence score
+9. User progress updated (streak, points, badges)
+10. Results returned to frontend with vocal feedback, confidence badge, and new badges earned
 
 ### Data Storage
 
@@ -78,10 +83,12 @@ Four main tables:
 1. **users** - User authentication (id, username, password)
 2. **sessions** - Practice session records (id, userId, text, tone, score, tips, createdAt)
 3. **userProgress** - Gamification data (id, userId, currentStreak, totalPractices, totalPoints, badges, lastPracticeDate)
-4. **vocalMetrics** - Vocal delivery analysis (id, sessionId, avgPitch, minPitch, maxPitch, pitchVariance, avgVolume, minVolume, maxVolume, speakingRate, createdAt)
+4. **vocalMetrics** - Vocal delivery analysis (id, sessionId, avgPitch, minPitch, maxPitch, pitchVariance, avgVolume, minVolume, maxVolume, speakingRate, deviceInfo, confidenceScore, createdAt)
    - Uses REAL types for floating-point precision
    - Foreign key constraint on sessionId (CASCADE delete)
    - Indexed on sessionId for efficient lookups
+   - deviceInfo: JSON string with browser/microphone metadata for cross-device normalization
+   - confidenceScore: 0-1 score based on device quality (sample rate, noise suppression, echo cancellation, device type)
 
 **Data Persistence**
 - DatabaseStorage class uses Drizzle ORM with PostgreSQL
