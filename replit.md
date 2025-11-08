@@ -30,18 +30,29 @@ Preferred communication style: Simple, everyday language.
 - Custom query client configuration with infinite stale time and disabled auto-refetch
 
 **Key Features**
-- Daily challenge system with prompt rotation
+- 150-question bank across 8 categories (workplace, relationships, boundaries, empathy, negotiation, apologies, feedback, needs) with random rotation on reload
+- Dual-mode practice system: Text mode (read prompts silently) vs Avatar mode (hear prompts spoken by animated avatar)
+- Animated SVG avatar with three states:
+  - Idle: Breathing animation, periodic blinking
+  - Speaking: Lip-sync with 4 mouth shapes synchronized to TTS playback
+  - Listening: Wider eyes, head tilt, pulsing indicator during voice recording
 - Real-time tone analysis with visual feedback (ProgressMeter component)
-- Multimodal vocal analysis: pitch tracking, volume monitoring, speaking rate calculation
+- Multimodal vocal analysis: pitch tracking (Hz), volume monitoring (dB), speaking rate calculation (WPM)
 - Web Audio API integration for acoustic feature extraction
 - Speech Recognition API for voice-to-text transcription
 - Voice activity animations: pulsing rings around microphone button during active speech
 - Device metadata collection: captures browser, microphone, sample rate, echo cancellation, noise suppression
 - Confidence scoring: assesses recording quality based on device capabilities (0-1 score with high/medium/low levels)
+- Comprehensive vocal coaching system:
+  - Tone-specific ideal targets (e.g., calm: 160-200Hz pitch, assertive: 170-210Hz)
+  - Provides 3-5 actionable tips with numeric targets for pitch, volume, speaking rate, and variance
+  - GPT-5 receives vocal metrics context for holistic communication analysis
+  - ResultsCard displays ideal ranges and specific improvement guidance
 - Gamification: streak tracking, points system, badge collection (7 achievements)
+- Flying points animation: earned points fly in from random screen edges with curved trajectory, smash into total with particle burst, then count up slot machine-style using spring physics
 - Session history with recent practice view
-- Actionable vocal feedback (e.g., "Your pitch is 240Hz, lower to 180Hz for authority")
 - Responsive design with mobile-first approach (breakpoints: 640px, 768px, 1024px)
+- Forced dark mode for minimal luxury aesthetic with pinkish-purple oval mirror background (Philips Hue inspired)
 
 ### Backend Architecture
 
