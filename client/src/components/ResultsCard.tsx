@@ -1,7 +1,8 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
-import { RefreshCw, TrendingUp, Check, Activity } from "lucide-react";
+import { RefreshCw, TrendingUp, Check, Activity, Shield } from "lucide-react";
 import { motion } from "framer-motion";
 
 interface VocalMetrics {
@@ -9,6 +10,7 @@ interface VocalMetrics {
   avgVolume: number;
   speakingRate: number;
   pitchVariance?: number;
+  confidenceScore?: number;
 }
 
 interface ResultsCardProps {
@@ -58,6 +60,16 @@ function getVocalFeedback(metrics: VocalMetrics): string[] {
 
 export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
   const vocalFeedback = vocalMetrics ? getVocalFeedback(vocalMetrics) : [];
+  
+  const getConfidenceDisplay = (confidenceScore: number) => {
+    if (confidenceScore >= 0.85) {
+      return { label: 'High Quality', variant: 'default' as const, description: 'Excellent recording conditions' };
+    } else if (confidenceScore >= 0.65) {
+      return { label: 'Good Quality', variant: 'secondary' as const, description: 'Reliable analysis results' };
+    } else {
+      return { label: 'Fair Quality', variant: 'outline' as const, description: 'Consider improving recording conditions' };
+    }
+  };
   
   return (
     <motion.div
@@ -115,6 +127,32 @@ export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, 
                 ))}
               </ul>
             </div>
+          )}
+
+          {vocalMetrics?.confidenceScore !== undefined && (
+            <motion.div
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.3 }}
+              className="p-4 rounded-lg bg-accent/5 border border-accent/20"
+            >
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <Shield className="w-4 h-4 text-muted-foreground" />
+                  <span className="text-sm font-medium">Analysis Confidence</span>
+                </div>
+                <Badge 
+                  variant={getConfidenceDisplay(vocalMetrics.confidenceScore).variant}
+                  data-testid="badge-confidence"
+                >
+                  {getConfidenceDisplay(vocalMetrics.confidenceScore).label}
+                </Badge>
+              </div>
+              <p className="text-xs text-muted-foreground mt-2">
+                {getConfidenceDisplay(vocalMetrics.confidenceScore).description} 
+                {' '}({Math.round(vocalMetrics.confidenceScore * 100)}% confidence)
+              </p>
+            </motion.div>
           )}
 
           <div className="flex gap-3 pt-2">

@@ -16,6 +16,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
       speakingRate: z.number().min(0).max(300).optional(),
       pitchVariance: z.number().min(0).max(200).optional(),
       deviceInfo: z.string().optional(),
+      confidenceScore: z.number().min(0).max(1).optional(),
     }).partial().optional(),
   });
 

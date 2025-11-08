@@ -28,6 +28,8 @@ export interface ToneAnalysisResponse {
     minVolume: number | null;
     maxVolume: number | null;
     speakingRate: number;
+    deviceInfo: string | null;
+    confidenceScore: number | null;
     createdAt: string;
   } | null;
 }
@@ -61,6 +63,8 @@ export interface VocalMetricsPayload {
   minVolume?: number;
   maxVolume?: number;
   speakingRate: number;
+  deviceInfo?: string;
+  confidenceScore?: number;
 }
 
 export async function analyzeText(

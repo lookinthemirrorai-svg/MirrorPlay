@@ -6,6 +6,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { VocalAnalyzer, type VocalMetrics } from "@/lib/vocalAnalyzer";
 import VocalMetricsDisplay from "./VocalMetricsDisplay";
+import { assessDeviceQuality } from "@/lib/deviceQuality";
 
 export interface RecordingResult {
   transcript: string;
@@ -15,6 +16,7 @@ export interface RecordingResult {
     speakingRate: number;
     pitchVariance: number;
     deviceInfo?: string;
+    confidenceScore?: number;
   };
 }
 
@@ -242,6 +244,10 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       streamRef.current = null;
     }
     
+    // Calculate confidence score based on device quality
+    const qualityAssessment = assessDeviceQuality(deviceInfo);
+    console.log('[VoiceRecorder] Device quality assessment:', qualityAssessment);
+    
     // Calculate final metrics with safe defaults
     let vocalMetrics = {
       avgPitch: 0,
@@ -249,6 +255,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       speakingRate: 0,
       pitchVariance: 0,
       deviceInfo,
+      confidenceScore: qualityAssessment.confidenceScore,
     };
     
     if (vocalAnalyzerRef.current && metricsHistoryRef.current.length > 0) {
@@ -261,6 +268,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
         speakingRate: finalRate,
         pitchVariance: stats.pitchVariance,
         deviceInfo,
+        confidenceScore: qualityAssessment.confidenceScore,
       };
       
       console.log('[VoiceRecorder] Collected vocal metrics:', { vocalMetrics, samplesCount: metricsHistoryRef.current.length });
