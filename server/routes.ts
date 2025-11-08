@@ -1,159 +1,114 @@
 import type { Express } from "express";
-import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import { analyzeTone, generateSpeech } from "./lib/openai";
+import { z } from "zod";
+import type { IStorage } from "./storage";
 import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
+import { analyzeTone, generateSpeech } from "./lib/openai";
 
-export async function registerRoutes(app: Express): Promise<Server> {
-  
-  // Analyze tone endpoint with optional vocal metrics
+export function registerRoutes(app: Express, storage: IStorage) {
+  // helpers
+  const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+
+  const REQ_ANALYZE = z.object({
+    text: z.string().trim().min(1).max(1000),
+    vocalMetrics: z.object({
+      pitch: z.number().min(0).max(500).optional(),
+      paceWpm: z.number().min(40).max(240).optional(),
+      volumeDb: z.number().min(-60).max(0).optional(),
+      pauses: z.number().min(0).max(50).optional(),
+    }).partial().optional(),
+  });
+
+  const VOICE_WHITELIST = new Set(["nova", "alloy", "echo", "fable", "onyx", "shimmer"]);
+
   app.post("/api/analyze", async (req, res) => {
     try {
-      // Validate request body using Zod schema
-      const validation = insertSessionSchema.safeParse({
-        ...req.body,
-        userId: "anonymous",
-        tone: "neutral",
-        score: 0,
-        tips: [],
-      });
+      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
 
-      if (!validation.success) {
-        return res.status(400).json({ 
-          error: "Invalid request",
-          details: validation.error.errors 
-        });
+      const parsed = REQ_ANALYZE.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: "Invalid request", details: parsed.error.errors });
       }
-
-      const { text, vocalMetrics } = req.body;
-      
-      if (!text || typeof text !== "string" || text.trim().length === 0) {
-        return res.status(400).json({ error: "Text is required" });
-      }
-      
-      if (text.length > 1000) {
-        return res.status(400).json({ error: "Text too long (max 1000 characters)" });
-      }
+      const text = parsed.data.text.trim();
 
       const result = await analyzeTone(text);
-      
-      // Use consistent userId for both sessions and progress
-      const userId = "anonymous";
-      
-      // Create session record
-      const session = await storage.createSession({
+
+      // Validate DB payload right before insert
+      const sessionInsert = insertSessionSchema.parse({
         userId,
-        text: text.trim(),
+        text,
         tone: result.tone,
         score: result.score,
         tips: result.tips,
       });
-      const currentProgress = await storage.getUserProgress(userId);
-      
+      const session = await storage.createSession(sessionInsert);
+
+      // Load progress
       const now = new Date();
-      const lastPractice = currentProgress?.lastPracticeDate;
-      const isConsecutiveDay = lastPractice 
-        ? (now.getTime() - new Date(lastPractice).getTime()) < 86400000 * 2 // within 2 days
-        : false;
-      
-      const newStreak = isConsecutiveDay 
-        ? (currentProgress?.currentStreak || 0) + 1 
-        : 1;
-      
-      const totalPractices = (currentProgress?.totalPractices || 0) + 1;
-      const totalPoints = (currentProgress?.totalPoints || 0) + result.score;
-      
-      // Get all user sessions for badge calculations
-      const userSessions = await storage.getSessions(userId, 100);
-      
-      // Check for new badges
-      const badges = currentProgress?.badges || [];
-      const newBadges = [...badges];
-      
-      if (totalPractices === 1 && !badges.includes("first-steps")) {
-        newBadges.push("first-steps");
-      }
-      if (newStreak >= 3 && !badges.includes("3-day-streak")) {
-        newBadges.push("3-day-streak");
-      }
-      if (newStreak >= 7 && !badges.includes("week-warrior")) {
-        newBadges.push("week-warrior");
-      }
-      if (result.score >= 95 && !badges.includes("perfect-score")) {
-        newBadges.push("perfect-score");
-      }
-      
-      // Check calm-master badge: 5+ practices with calm tone scoring 90+
-      if (!badges.includes("calm-master")) {
-        const calmHighScores = userSessions.filter(
-          s => s.tone.toLowerCase() === "calm" && s.score >= 90
-        );
-        if (calmHighScores.length >= 5) {
-          newBadges.push("calm-master");
-        }
-      }
-      
-      // Check explorer badge: tried all tone categories
-      if (!badges.includes("explorer")) {
-        const uniqueTones = new Set(userSessions.map(s => s.tone.toLowerCase()));
-        const allTones = ["calm", "curious", "neutral", "defensive", "tense", "empathetic", "assertive"];
-        if (allTones.every(tone => uniqueTones.has(tone))) {
-          newBadges.push("explorer");
-        }
-      }
+      const progress = (await storage.getUserProgress(userId)) ??
+        await storage.createUserProgress({
+          userId, currentStreak: 0, totalPractices: 0, totalPoints: 0, badges: [], lastPracticeDate: null,
+        });
+
+      // Streak calc by days
+      const last = progress.lastPracticeDate ? new Date(progress.lastPracticeDate) : null;
+      const dayDiff = last ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000) : null;
+      const newStreak = dayDiff === 1 ? (progress.currentStreak || 0) + 1
+                       : dayDiff === 0 ? progress.currentStreak || 1
+                       : 1;
+
+      const totalPractices = (progress.totalPractices || 0) + 1;
+      const totalPoints = (progress.totalPoints || 0) + result.score;
+
+      // Badges
+      const sessions = await storage.getSessions(userId, 100);
+      const all = [session, ...sessions];
+      const badges = new Set(progress.badges || []);
+
+      if (totalPractices === 1) badges.add("first-steps");
+      if (newStreak >= 3) badges.add("3-day-streak");
+      if (newStreak >= 7) badges.add("week-warrior");
+      if (result.score >= 95) badges.add("perfect-score");
+
+      const calmHigh = all.filter(s => s.tone.toLowerCase() === "calm" && s.score >= 90).length;
+      if (calmHigh >= 5) badges.add("calm-master");
+
+      const uniqueTones = new Set(all.map(s => s.tone.toLowerCase()));
+      const required = ["calm", "curious", "neutral", "empathetic", "assertive"];
+      if (required.every(t => uniqueTones.has(t))) badges.add("explorer");
 
       await storage.updateUserProgress(userId, {
         currentStreak: newStreak,
         totalPractices,
         totalPoints,
-        badges: newBadges,
+        badges: Array.from(badges),
         lastPracticeDate: now,
       });
 
-      // Save vocal metrics if provided
+      // Vocal metrics
       let savedVocalMetrics = null;
-      if (vocalMetrics) {
-        console.log('[API] Received vocal metrics:', vocalMetrics);
-        const vocalValidation = insertVocalMetricsSchema.safeParse({
-          sessionId: session.id,
-          ...vocalMetrics,
-        });
-        
-        if (!vocalValidation.success) {
-          console.error("[API] Vocal metrics validation failed:", vocalValidation.error);
-          return res.status(400).json({ 
-            error: "Invalid vocal metrics",
-            details: vocalValidation.error.errors 
-          });
-        }
-        
-        console.log('[API] Saving vocal metrics to database...');
-        savedVocalMetrics = await storage.createVocalMetrics(vocalValidation.data);
-        console.log('[API] Saved vocal metrics:', savedVocalMetrics.id);
-      } else {
-        console.log('[API] No vocal metrics provided in request');
+      if (parsed.data.vocalMetrics) {
+        const v = insertVocalMetricsSchema.parse({ sessionId: session.id, ...parsed.data.vocalMetrics });
+        savedVocalMetrics = await storage.createVocalMetrics(v);
       }
 
-      res.json({
+      res.status(201).json({
         session,
         result,
-        newBadges: newBadges.filter(b => !badges.includes(b)),
+        newBadges: Array.from(badges).filter(b => !(progress.badges || []).includes(b)),
         vocalMetrics: savedVocalMetrics,
       });
-    } catch (error: any) {
-      console.error("Analysis error:", error);
-      res.status(500).json({ error: error.message || "Failed to analyze tone" });
+    } catch (e: any) {
+      res.status(500).json({ error: e.message ?? "Failed to analyze tone" });
     }
   });
 
-  // Get recent sessions
   app.get("/api/sessions", async (req, res) => {
     try {
-      const limit = parseInt(req.query.limit as string) || 20;
-      const sessions = await storage.getSessions(undefined, limit);
+      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      const limit = Math.min(parseInt(String(req.query.limit ?? "20"), 10) || 20, 100);
+      const sessions = await storage.getSessions(userId, limit);
       res.json(sessions);
-    } catch (error) {
-      console.error("Sessions error:", error);
+    } catch {
       res.status(500).json({ error: "Failed to fetch sessions" });
     }
   });
@@ -164,10 +119,10 @@ export async function registerRoutes(app: Express): Promise<Server> {
       // Disable caching to avoid 304 issues
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
-      
+
       const userId = "anonymous";
       let progress = await storage.getUserProgress(userId);
-      
+
       if (!progress) {
         progress = await storage.createUserProgress({
           userId,
@@ -178,7 +133,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
           lastPracticeDate: null,
         });
       }
-      
+
       res.json(progress);
     } catch (error) {
       console.error("Progress error:", error);
@@ -186,29 +141,19 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Text-to-speech endpoint
   app.post("/api/tts", async (req, res) => {
     try {
-      const { text, voice } = req.body;
-      
-      if (!text || typeof text !== "string") {
-        return res.status(400).json({ error: "Text is required" });
-      }
+      const text = String(req.body?.text ?? "").trim();
+      const voice = String(req.body?.voice ?? "nova");
+      if (!text) return res.status(400).json({ error: "Text is required" });
+      if (text.length > 1000) return res.status(400).json({ error: "Text too long (max 1000)" });
+      if (!VOICE_WHITELIST.has(voice)) return res.status(400).json({ error: "Invalid voice" });
 
-      const audioBuffer = await generateSpeech(text, voice || "nova");
-      
-      res.set({
-        'Content-Type': 'audio/mpeg',
-        'Content-Length': audioBuffer.length,
-      });
-      
-      res.send(audioBuffer);
-    } catch (error: any) {
-      console.error("TTS error:", error);
-      res.status(500).json({ error: error.message || "Failed to generate speech" });
+      const audioBuffer = await generateSpeech(text, voice as "nova" | "alloy" | "echo" | "fable" | "onyx" | "shimmer");
+      res.set({ "Content-Type": "audio/mpeg", "Content-Length": audioBuffer.length });
+      res.status(200).send(audioBuffer);
+    } catch (e: any) {
+      res.status(500).json({ error: e.message ?? "Failed to generate speech" });
     }
   });
-
-  const httpServer = createServer(app);
-  return httpServer;
 }
