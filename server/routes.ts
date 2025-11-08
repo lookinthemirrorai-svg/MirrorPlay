@@ -13,6 +13,7 @@ import {
   calculatePracticeReward,
   calculateBadgePP,
 } from "./lib/practiceRewards";
+import { PT_PACKAGES, calculatePTBonus } from "./lib/peaceTokens";
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
@@ -1005,6 +1006,88 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res
         .status(500)
         .json({ error: error.message || "Failed to reset limits" });
+    }
+  });
+
+  // Peace Tokens (PT) API endpoints
+  app.get("/api/pt/balance", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const balance = await storage.getPTBalance(user.id);
+      res.json({ peaceTokens: balance });
+    } catch (error: any) {
+      console.error("Get PT balance error:", error);
+      res.status(500).json({ error: error.message || "Failed to get PT balance" });
+    }
+  });
+
+  app.get("/api/pt/packages", async (req, res) => {
+    try {
+      res.json(PT_PACKAGES);
+    } catch (error: any) {
+      console.error("Get PT packages error:", error);
+      res.status(500).json({ error: error.message || "Failed to get PT packages" });
+    }
+  });
+
+  app.get("/api/pt/transactions", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const limit = parseInt(req.query.limit as string) || 50;
+      const transactions = await storage.getPTTransactions(user.id, limit);
+      res.json({ transactions });
+    } catch (error: any) {
+      console.error("Get PT transactions error:", error);
+      res.status(500).json({ error: error.message || "Failed to get PT transactions" });
+    }
+  });
+
+  app.post("/api/pt/purchase", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const { packageId } = req.body;
+      
+      if (!packageId || !(packageId in PT_PACKAGES)) {
+        return res.status(400).json({ error: "Invalid package" });
+      }
+
+      const pkg = PT_PACKAGES[packageId as keyof typeof PT_PACKAGES];
+      
+      const totalPT = calculatePTBonus(pkg.pt, pkg.bonus);
+      
+      await storage.addPT(user.id, totalPT, `Purchased ${packageId}`, "purchase");
+      
+      const newBalance = await storage.getPTBalance(user.id);
+      
+      res.json({ 
+        success: true, 
+        ptAdded: totalPT, 
+        newBalance,
+        package: {
+          id: packageId,
+          basePT: pkg.pt,
+          bonusPT: totalPT - pkg.pt,
+          totalPT
+        }
+      });
+    } catch (error: any) {
+      console.error("PT purchase error:", error);
+      res.status(500).json({ error: error.message || "Failed to purchase PT" });
     }
   });
 }

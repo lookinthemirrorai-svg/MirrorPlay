@@ -201,6 +201,7 @@ export const userProgress = pgTable("user_progress", {
   lastPracticeReset: timestamp("last_practice_reset"),
   dailyGiftsSent: integer("daily_gifts_sent").default(0).notNull(),
   lastGiftReset: timestamp("last_gift_reset"),
+  peaceTokens: integer("peace_tokens").default(0).notNull(),
 });
 
 export const vocalMetrics = pgTable(
@@ -228,6 +229,19 @@ export const vocalMetrics = pgTable(
     sessionIdIdx: index("vocal_metrics_session_id_idx").on(table.sessionId),
   }),
 );
+
+export const ptLedger = pgTable("pt_ledger", {
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
+  amount: integer("amount").notNull(),
+  reason: text("reason").notNull(),
+  transactionType: text("transaction_type").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({
@@ -292,6 +306,11 @@ export const insertVocalMetricsSchema = createInsertSchema(vocalMetrics).omit({
   createdAt: true,
 });
 
+export const insertPTLedgerSchema = createInsertSchema(ptLedger).omit({
+  id: true,
+  createdAt: true,
+});
+
 // Types
 export type User = typeof users.$inferSelect;
 export type InsertUser = z.infer<typeof insertUserSchema>;
@@ -337,3 +356,6 @@ export type InsertUserProgress = z.infer<typeof insertUserProgressSchema>;
 
 export type VocalMetrics = typeof vocalMetrics.$inferSelect;
 export type InsertVocalMetrics = z.infer<typeof insertVocalMetricsSchema>;
+
+export type PTLedger = typeof ptLedger.$inferSelect;
+export type InsertPTLedger = z.infer<typeof insertPTLedgerSchema>;

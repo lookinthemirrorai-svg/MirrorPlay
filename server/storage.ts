@@ -25,6 +25,8 @@ import {
   type InsertCircleMember,
   type Subscription,
   type InsertSubscription,
+  type PTLedger,
+  type InsertPTLedger,
   users,
   sessions,
   userProgress as userProgressTable,
@@ -38,6 +40,7 @@ import {
   circles,
   circleMembers,
   subscriptions,
+  ptLedger,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
@@ -125,6 +128,12 @@ export interface IStorage {
     userId: string,
     updates: Partial<InsertSubscription>,
   ): Promise<Subscription>;
+
+  // PT wallet management
+  getPTBalance(userId: string): Promise<number>;
+  addPT(userId: string, amount: number, reason: string, transactionType: string): Promise<void>;
+  spendPT(userId: string, amount: number, reason: string): Promise<boolean>;
+  getPTTransactions(userId: string, limit?: number): Promise<PTLedger[]>;
 }
 
 // Database storage implementation using PostgreSQL
@@ -595,6 +604,89 @@ export class DatabaseStorage implements IStorage {
       .returning();
 
     return updated;
+  }
+
+  // PT wallet management methods
+  async getPTBalance(userId: string): Promise<number> {
+    const progress = await this.getUserProgress(userId);
+    if (!progress) {
+      return 0;
+    }
+    return progress.peaceTokens || 0;
+  }
+
+  async addPT(userId: string, amount: number, reason: string, transactionType: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      const [progress] = await tx
+        .select()
+        .from(userProgressTable)
+        .where(eq(userProgressTable.userId, userId))
+        .for('update');
+      
+      if (!progress) {
+        await tx.insert(userProgressTable).values({
+          userId,
+          totalPractices: 0,
+          totalPoints: 0,
+          badges: [],
+          lastPracticeDate: null,
+          peaceTokens: amount,
+        });
+      } else {
+        const currentBalance = progress.peaceTokens || 0;
+        
+        await tx
+          .update(userProgressTable)
+          .set({ peaceTokens: currentBalance + amount })
+          .where(eq(userProgressTable.userId, userId));
+      }
+      
+      await tx.insert(ptLedger).values({
+        userId,
+        amount,
+        reason,
+        transactionType,
+      });
+    });
+  }
+
+  async spendPT(userId: string, amount: number, reason: string): Promise<boolean> {
+    return await db.transaction(async (tx) => {
+      const [progress] = await tx
+        .select()
+        .from(userProgressTable)
+        .where(eq(userProgressTable.userId, userId))
+        .for('update');
+      
+      const currentBalance = progress?.peaceTokens || 0;
+      
+      if (currentBalance < amount) {
+        return false;
+      }
+      
+      await tx
+        .update(userProgressTable)
+        .set({ peaceTokens: currentBalance - amount })
+        .where(eq(userProgressTable.userId, userId));
+      
+      await tx.insert(ptLedger).values({
+        userId,
+        amount: -amount,
+        reason,
+        transactionType: "spend",
+      });
+      
+      return true;
+    });
+  }
+
+  async getPTTransactions(userId: string, limit: number = 50): Promise<PTLedger[]> {
+    return await db
+      .select()
+      .from(ptLedger)
+      .where(eq(ptLedger.userId, userId))
+      .orderBy(desc(ptLedger.createdAt))
+      .limit(limit);
   }
 }
 
