@@ -32,6 +32,8 @@ export default function Home() {
       speakingRate: number;
       pitchVariance?: number;
     };
+    ppEarned?: number;
+    ppBreakdown?: string[];
   } | null>(null);
   const [sessionData, setSessionData] = useState<{
     id: string;
@@ -157,10 +159,12 @@ export default function Home() {
       const response = await analyzeText(result.transcript.trim(), currentPrompt, result.vocalMetrics);
       console.log('[Home] Backend response:', { vocalMetrics: response.vocalMetrics });
       
-      // Combine text analysis with vocal metrics
+      // Combine text analysis with vocal metrics and PP data
       const enhancedResults = {
         ...response.result,
         vocalMetrics: result.vocalMetrics,
+        ppEarned: response.ppEarned,
+        ppBreakdown: response.ppBreakdown,
       };
       
       setResults(enhancedResults as any);
@@ -402,6 +406,8 @@ export default function Home() {
                 improvement={improvement}
                 isFavorite={sessionData.isFavorite}
                 createdAt={sessionData.createdAt}
+                ppEarned={results.ppEarned}
+                ppBreakdown={results.ppBreakdown}
                 onRetry={handleRetry}
                 onContinue={handleContinue}
               />

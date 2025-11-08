@@ -4,12 +4,12 @@ import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
 import ImprovementDelta from "./ImprovementDelta";
 import BeforeAfterComparison from "./BeforeAfterComparison";
-import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle, Heart } from "lucide-react";
-import { motion } from "framer-motion";
+import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle, Heart, Coins, ChevronDown, ChevronUp } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import { analyzeVocalMetrics, type VocalMetrics } from "@/lib/vocalCoach";
 import { toggleFavorite } from "@/lib/api";
 import { queryClient } from "@/lib/queryClient";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useToast } from "@/hooks/use-toast";
 
 interface ResultsCardProps {
@@ -33,6 +33,8 @@ interface ResultsCardProps {
   } | null;
   isFavorite?: boolean;
   createdAt: string;
+  ppEarned?: number;
+  ppBreakdown?: string[];
   onRetry?: () => void;
   onContinue?: () => void;
 }
@@ -47,12 +49,27 @@ export default function ResultsCard({
   improvement,
   isFavorite = false,
   createdAt,
+  ppEarned,
+  ppBreakdown,
   onRetry, 
   onContinue 
 }: ResultsCardProps) {
   const [favorite, setFavorite] = useState(isFavorite);
   const [isSaving, setIsSaving] = useState(false);
+  const [showBreakdown, setShowBreakdown] = useState(false);
   const { toast } = useToast();
+
+  // Show toast notification when PP is earned
+  useEffect(() => {
+    if (ppEarned && ppEarned > 0) {
+      toast({
+        title: `Earned ${ppEarned} PP! 🎉`,
+        description: ppBreakdown?.length === 1 
+          ? ppBreakdown[0] 
+          : `You earned Peace Points for this practice session.`,
+      });
+    }
+  }, [ppEarned]);
 
   const vocalCoaching = vocalMetrics ? analyzeVocalMetrics(vocalMetrics, tone) : null;
   
@@ -107,6 +124,82 @@ export default function ResultsCard({
           averageScore={improvement.averageScore}
           previousScore={improvement.previousScore}
         />
+      )}
+
+      {ppEarned !== undefined && ppEarned > 0 && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, delay: 0.2 }}
+        >
+          <Card className="border-primary/20 bg-primary/5">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <motion.div
+                    initial={{ rotate: -180, scale: 0 }}
+                    animate={{ rotate: 0, scale: 1 }}
+                    transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
+                  >
+                    <Coins className="w-8 h-8 text-primary" data-testid="icon-coins" />
+                  </motion.div>
+                  <div>
+                    <h3 className="text-lg font-semibold" data-testid="text-pp-earned">
+                      +{ppEarned} Peace Points
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      Earned from this practice
+                    </p>
+                  </div>
+                </div>
+                {ppBreakdown && ppBreakdown.length > 1 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowBreakdown(!showBreakdown)}
+                    className="gap-1"
+                    data-testid="button-toggle-breakdown"
+                  >
+                    Details
+                    {showBreakdown ? (
+                      <ChevronUp className="w-4 h-4" />
+                    ) : (
+                      <ChevronDown className="w-4 h-4" />
+                    )}
+                  </Button>
+                )}
+              </div>
+              
+              <AnimatePresence>
+                {showBreakdown && ppBreakdown && ppBreakdown.length > 1 && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: "auto", opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    transition={{ duration: 0.3 }}
+                    className="overflow-hidden"
+                  >
+                    <div className="mt-4 pt-4 border-t border-primary/20 space-y-2">
+                      {ppBreakdown.map((item, index) => (
+                        <motion.div
+                          key={index}
+                          initial={{ opacity: 0, x: -10 }}
+                          animate={{ opacity: 1, x: 0 }}
+                          transition={{ delay: index * 0.1 }}
+                          className="flex items-start gap-2 text-sm"
+                          data-testid={`pp-breakdown-${index}`}
+                        >
+                          <Check className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
+                          <span>{item}</span>
+                        </motion.div>
+                      ))}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </CardContent>
+          </Card>
+        </motion.div>
       )}
 
       <Card className="border-card-border">

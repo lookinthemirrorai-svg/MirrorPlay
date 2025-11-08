@@ -5,6 +5,7 @@ import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
 import { analyzeTone, generateSpeech } from "./lib/openai";
 import { calculateLevel, getUnlockedBadges, getAllLevelBadges } from "./lib/levels";
 import { calculateStreakReward } from "./lib/streakRewards";
+import { calculatePracticeReward, calculateBadgePP } from "./lib/practiceRewards";
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
@@ -177,12 +178,63 @@ export function registerRoutes(app: Express, storage: IStorage) {
         };
       }
 
+      // Calculate Peace Points (PP) rewards for this practice session
+      // Check if this is truly the first practice by looking at actual session history
+      // (more reliable than progress.totalPractices which could be reset)
+      const allUserSessions = await storage.getSessions(userId, 999);
+      const previousSessions = allUserSessions.filter(s => s.id !== session.id);
+      const isFirstPractice = previousSessions.length === 0;
+      
+      // Only award PR bonus if there was a previous session AND current score beats it
+      const isPR = improvement?.isPR === true && improvement.previousSession !== null;
+      
+      const practiceReward = calculatePracticeReward(result.score, isFirstPractice, isPR);
+      
+      // Calculate PP for new badges (excluding streak badges)
+      const newBadgesList = Array.from(badges).filter(b => !(progress.badges || []).includes(b));
+      const badgeReward = calculateBadgePP(newBadgesList);
+      
+      // Total PP earned
+      const totalPPEarned = practiceReward.totalPP + badgeReward.totalPP;
+      const fullBreakdown = [...practiceReward.breakdown, ...badgeReward.badgeBreakdown];
+      
+      // Award PP to wallet
+      let wallet = await storage.getWallet(userId);
+      if (!wallet) {
+        wallet = await storage.createWallet(userId);
+      }
+      
+      const newBalance = (wallet.balance || 0) + totalPPEarned;
+      await storage.updateWallet(userId, newBalance);
+      
+      // Create ledger entry for practice PP
+      if (practiceReward.totalPP > 0) {
+        await storage.createLedger({
+          userId,
+          delta: practiceReward.totalPP,
+          reason: `Practice session (${result.tone}, score: ${result.score})`,
+          refId: session.id,
+        });
+      }
+      
+      // Create ledger entries for badge PP
+      if (badgeReward.totalPP > 0) {
+        await storage.createLedger({
+          userId,
+          delta: badgeReward.totalPP,
+          reason: `Achievement badges: ${newBadgesList.filter(b => !['3-day-streak', 'week-warrior'].includes(b)).join(', ')}`,
+          refId: null,
+        });
+      }
+
       res.status(201).json({
         session,
         result,
-        newBadges: Array.from(badges).filter(b => !(progress.badges || []).includes(b)),
+        newBadges: newBadgesList,
         vocalMetrics: savedVocalMetrics,
         improvement,
+        ppEarned: totalPPEarned,
+        ppBreakdown: fullBreakdown,
       });
     } catch (e: any) {
       res.status(500).json({ error: e.message ?? "Failed to analyze tone" });
