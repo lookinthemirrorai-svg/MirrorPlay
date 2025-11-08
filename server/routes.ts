@@ -53,14 +53,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
       const now = new Date();
       const progress = (await storage.getUserProgress(userId)) ??
         await storage.createUserProgress({
-          userId, currentStreak: 0, totalPractices: 0, totalPoints: 0, badges: [], lastPracticeDate: null,
+          userId, totalPractices: 0, totalPoints: 0, badges: [], lastPracticeDate: null,
         });
 
+      // Load or create streak
+      let streak = await storage.getStreak(userId);
+      if (!streak) {
+        streak = await storage.createStreak(userId);
+      }
+
       // Streak calc by days
-      const last = progress.lastPracticeDate ? new Date(progress.lastPracticeDate) : null;
+      const last = streak.lastCheckin ? new Date(streak.lastCheckin) : null;
       const dayDiff = last ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000) : null;
-      const newStreak = dayDiff === 1 ? (progress.currentStreak || 0) + 1
-                       : dayDiff === 0 ? progress.currentStreak || 1
+      const newStreak = dayDiff === 1 ? (streak.current || 0) + 1
+                       : dayDiff === 0 ? streak.current || 1
                        : 1;
 
       const totalPractices = (progress.totalPractices || 0) + 1;
@@ -83,12 +89,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
       const required = ["calm", "curious", "neutral", "empathetic", "assertive"];
       if (required.every(t => uniqueTones.has(t))) badges.add("explorer");
 
+      // Update progress (without streak)
       await storage.updateUserProgress(userId, {
-        currentStreak: newStreak,
         totalPractices,
         totalPoints,
         badges: Array.from(badges),
         lastPracticeDate: now,
+      });
+
+      // Update streak separately
+      const newBest = Math.max(newStreak, streak.best || 0);
+      await storage.updateStreak(userId, {
+        current: newStreak,
+        best: newBest,
+        lastCheckin: now,
       });
 
       // Vocal metrics
@@ -133,7 +147,6 @@ export function registerRoutes(app: Express, storage: IStorage) {
       if (!progress) {
         progress = await storage.createUserProgress({
           userId,
-          currentStreak: 0,
           totalPractices: 0,
           totalPoints: 0,
           badges: [],
@@ -141,7 +154,17 @@ export function registerRoutes(app: Express, storage: IStorage) {
         });
       }
 
-      res.json(progress);
+      // Fetch streak separately
+      let streak = await storage.getStreak(userId);
+      if (!streak) {
+        streak = await storage.createStreak(userId);
+      }
+
+      // Merge streak into progress response for backward compatibility
+      res.json({
+        ...progress,
+        currentStreak: streak.current,
+      });
     } catch (error) {
       console.error("Progress error:", error);
       res.status(500).json({ error: "Failed to fetch progress" });

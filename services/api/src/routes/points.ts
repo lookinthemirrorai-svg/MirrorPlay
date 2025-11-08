@@ -1,29 +1,70 @@
 import { Router } from 'express';
+import { storage } from '../storage.js';
+
 const r = Router();
 
-// In-memory demo. Replace with Prisma queries.
-let balances: Record<string, number> = {};
-
-r.get('/', (req, res) => {
-  const user = req.headers['x-user'] as string || 'demo';
-  const balance = balances[user] ?? 0;
-  res.json({ balance, lastEarned: null, lastSpent: null });
+r.get('/', async (req, res) => {
+  try {
+    const userId = req.headers['x-user'] as string || 'demo';
+    const wallet = await storage.getWallet(userId);
+    const balance = wallet?.balance ?? 0;
+    res.json({ balance, lastEarned: null, lastSpent: null });
+  } catch (error) {
+    console.error('Error fetching wallet:', error);
+    res.status(500).json({ error: 'Failed to fetch wallet' });
+  }
 });
 
-r.post('/earn', (req, res) => {
-  const user = req.headers['x-user'] as string || 'demo';
-  const { amount = 5, reason = 'challenge' } = req.body || {};
-  balances[user] = (balances[user] ?? 0) + amount;
-  res.json({ ok: true, balance: balances[user], reason });
+r.post('/earn', async (req, res) => {
+  try {
+    const userId = req.headers['x-user'] as string || 'demo';
+    const { amount = 5, reason = 'challenge', refId = null } = req.body || {};
+    
+    const wallet = await storage.getWallet(userId);
+    const currentBalance = wallet?.balance ?? 0;
+    const newBalance = currentBalance + amount;
+    
+    await storage.updateWallet(userId, newBalance);
+    await storage.createLedger({
+      userId,
+      delta: amount,
+      reason,
+      refId
+    });
+    
+    res.json({ ok: true, balance: newBalance, reason });
+  } catch (error) {
+    console.error('Error earning points:', error);
+    res.status(500).json({ error: 'Failed to earn points' });
+  }
 });
 
-r.post('/spend', (req, res) => {
-  const user = req.headers['x-user'] as string || 'demo';
-  const { amount = 5, reason = 'gift' } = req.body || {};
-  const bal = (balances[user] ?? 0) - amount;
-  if (bal < 0) return res.status(400).json({ error: 'insufficient_funds' });
-  balances[user] = bal;
-  res.json({ ok: true, balance: balances[user], reason });
+r.post('/spend', async (req, res) => {
+  try {
+    const userId = req.headers['x-user'] as string || 'demo';
+    const { amount = 5, reason = 'gift', refId = null } = req.body || {};
+    
+    const wallet = await storage.getWallet(userId);
+    const currentBalance = wallet?.balance ?? 0;
+    const newBalance = currentBalance - amount;
+    
+    if (newBalance < 0) {
+      return res.status(400).json({ error: 'insufficient_funds' });
+    }
+    
+    await storage.updateWallet(userId, newBalance);
+    await storage.createLedger({
+      userId,
+      delta: -amount,
+      reason,
+      refId
+    });
+    
+    res.json({ ok: true, balance: newBalance, reason });
+  } catch (error) {
+    console.error('Error spending points:', error);
+    res.status(500).json({ error: 'Failed to spend points' });
+  }
 });
 
 export default r;
