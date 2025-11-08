@@ -1,17 +1,21 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import ChallengeCard from "@/components/ChallengeCard";
 import EnhancedVoiceRecorder, { type RecordingResult } from "@/components/EnhancedVoiceRecorder";
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import MirrorBackground from "@/components/MirrorBackground";
-import { Sparkles } from "lucide-react";
+import { Sparkles, BookOpen, MessageCircle } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { analyzeText, getUserProgress, type UserProgress } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 import { getRandomPrompt } from "@shared/questionBank";
 
 type PracticeState = "idle" | "responding" | "analyzing" | "results";
+type ModeType = "text" | "avatar";
 
 export default function Home() {
   const [practiceState, setPracticeState] = useState<PracticeState>("idle");
@@ -31,11 +35,19 @@ export default function Home() {
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [currentPrompt] = useState<string>(() => getRandomPrompt());
+  const [mode, setMode] = useState<ModeType>(() => {
+    const saved = localStorage.getItem("mirrorPlayMode");
+    return (saved === "avatar" || saved === "text") ? saved : "text";
+  });
   const { toast } = useToast();
 
   useEffect(() => {
     loadProgress();
   }, []);
+
+  useEffect(() => {
+    localStorage.setItem("mirrorPlayMode", mode);
+  }, [mode]);
 
   const loadProgress = async () => {
     try {
@@ -125,6 +137,10 @@ export default function Home() {
     setResults(null);
   };
 
+  const handleModeToggle = (checked: boolean) => {
+    setMode(checked ? "avatar" : "text");
+  };
+
   return (
     <div className="min-h-screen bg-background relative">
       <MirrorBackground />
@@ -148,6 +164,40 @@ export default function Home() {
           />
         )}
 
+        <Card data-testid="card-mode-toggle">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3 flex-1">
+                <div className="flex items-center gap-2">
+                  <BookOpen className="w-5 h-5 text-muted-foreground" />
+                  <Label htmlFor="mode-toggle" className="text-base font-medium cursor-pointer">
+                    Text Mode
+                  </Label>
+                </div>
+              </div>
+              <Switch
+                id="mode-toggle"
+                checked={mode === "avatar"}
+                onCheckedChange={handleModeToggle}
+                data-testid="switch-mode-toggle"
+              />
+              <div className="flex items-center gap-3 flex-1 justify-end">
+                <div className="flex items-center gap-2">
+                  <Label htmlFor="mode-toggle" className="text-base font-medium cursor-pointer">
+                    Avatar Mode
+                  </Label>
+                  <MessageCircle className="w-5 h-5 text-muted-foreground" />
+                </div>
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground mt-3 text-center">
+              {mode === "text" 
+                ? "Read the prompt silently at your own pace" 
+                : "Prompt will be spoken aloud automatically"}
+            </p>
+          </CardContent>
+        </Card>
+
         <AnimatePresence mode="wait">
           {practiceState === "idle" && (
             <motion.div
@@ -161,7 +211,7 @@ export default function Home() {
                 prompt={currentPrompt}
                 scenario="Communication Challenge"
                 enableVoice={true}
-                autoPlayVoice={false}
+                autoPlayVoice={mode === "avatar"}
               />
               <Button
                 onClick={handleStartPractice}
