@@ -32,10 +32,23 @@ Preferred communication style: Simple, everyday language.
 **Key Features**
 - 150-question bank across 8 categories (workplace, relationships, boundaries, empathy, negotiation, apologies, feedback, needs) with random rotation on reload
 - Dual-mode practice system: Text mode (read prompts silently) vs Avatar mode (hear prompts spoken by animated avatar)
-- Animated SVG avatar with three states:
+- Realistic human avatar (SVG-based) with three animation states:
   - Idle: Breathing animation, periodic blinking
   - Speaking: Lip-sync with 4 mouth shapes synchronized to TTS playback
   - Listening: Wider eyes, head tilt, pulsing indicator during voice recording
+  - Design: Realistic facial features with proper anatomy (eyes with iris/pupils, eyebrows, nose, detailed mouth), warm approachable skin tones, hair with front/back layers, realistic shading and gradients
+- **Avatar Customization (Future Feature - Currently Inactive):**
+  - Prompt-based AI avatar generation: Describe desired appearance in text
+  - Selfie upload: Create avatar from personal photo (CLIENT-SIDE PROCESSING ONLY)
+  - Manual customization: Skin tone, hair color/style, eye color options
+  - Feature flag: AVATAR_CUSTOMIZATION_ENABLED = false (not yet activated)
+  - **Privacy & Security Architecture:**
+    - All avatar data stored in localStorage only (never uploaded to servers)
+    - Selfie processing happens 100% client-side (no photo uploads)
+    - Triple validation on image uploads: file type check, 5MB size limit, validateImageData()
+    - No avatar sharing functionality (prevents misuse of real person likenesses)
+    - User can delete all avatar data at any time
+    - Feature-flag protection prevents premature activation
 - Real-time tone analysis with visual feedback (ProgressMeter component)
 - Multimodal vocal analysis: pitch tracking (Hz), volume monitoring (dB), speaking rate calculation (WPM)
 - Web Audio API integration for acoustic feature extraction

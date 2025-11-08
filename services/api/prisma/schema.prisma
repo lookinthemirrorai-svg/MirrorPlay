@@ -1,0 +1,122 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  handle    String?  @unique
+  role      String   @default("free")
+  createdAt DateTime @default(now())
+  profile   Profile?
+  wallet    Wallet?
+  streak    Streak?
+  subscriptions Subscription[]
+  submissions Submission[]
+  giftsSent   Gift[] @relation("GiftsSent")
+  giftsRecv   Gift[] @relation("GiftsRecv")
+}
+
+model Profile {
+  userId   String  @id
+  avatar   String?
+  timezone String?
+  user     User    @relation(fields: [userId], references: [id])
+}
+
+model Wallet {
+  userId  String @id
+  balance Int    @default(0)
+  user    User   @relation(fields: [userId], references: [id])
+  ledger  Ledger[]
+}
+
+model Ledger {
+  id        String   @id @default(cuid())
+  userId    String
+  delta     Int
+  reason    String
+  refId     String?
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+}
+
+model Streak {
+  userId      String @id
+  current     Int    @default(0)
+  best        Int    @default(0)
+  lastCheckin DateTime?
+  user        User   @relation(fields: [userId], references: [id])
+}
+
+model Challenge {
+  id        String   @id @default(cuid())
+  type      String
+  prompt    String
+  rubricId  String?
+  seasonId  String?
+  createdAt DateTime @default(now())
+  submissions Submission[]
+}
+
+model Submission {
+  id           String   @id @default(cuid())
+  userId       String
+  challengeId  String
+  mode         String   // voice | text
+  calm         Int      @default(0)
+  empathy      Int      @default(0)
+  deltaCalm    Int      @default(0)
+  deltaEmpathy Int      @default(0)
+  createdAt    DateTime @default(now())
+  user         User     @relation(fields: [userId], references: [id])
+  challenge    Challenge @relation(fields: [challengeId], references: [id])
+}
+
+model Gift {
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  kind       String   // encouragement | affirmation | boost | reflection
+  message    String?
+  costPP     Int
+  contextTag String?
+  createdAt  DateTime @default(now())
+  sender     User     @relation("GiftsSent", fields: [senderId], references: [id])
+  receiver   User     @relation("GiftsRecv", fields: [receiverId], references: [id])
+}
+
+model Circle {
+  id      String @id @default(cuid())
+  name    String
+  ownerId String
+  members CircleMember[]
+}
+
+model CircleMember {
+  id        String @id @default(cuid())
+  circleId  String
+  userId    String
+}
+
+model Leaderboard {
+  id        String   @id @default(cuid())
+  weekStart DateTime
+  metric    String
+  rankData  Json
+}
+
+model Subscription {
+  id          String   @id @default(cuid())
+  userId      String
+  stripeSubId String?
+  tier        String   @default("free")
+  status      String   @default("inactive")
+  updatedAt   DateTime @updatedAt
+  user        User     @relation(fields: [userId], references: [id])
+}
