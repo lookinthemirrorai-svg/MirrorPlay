@@ -6,8 +6,9 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Progress from "@/pages/Progress";
+import BestMoments from "@/pages/BestMoments";
 import { Button } from "@/components/ui/button";
-import { Home as HomeIcon, TrendingUp } from "lucide-react";
+import { Home as HomeIcon, TrendingUp, Award } from "lucide-react";
 import { useEffect } from "react";
 
 function Router() {
@@ -15,6 +16,7 @@ function Router() {
     <Switch>
       <Route path="/" component={Home} />
       <Route path="/progress" component={Progress} />
+      <Route path="/best-moments" component={BestMoments} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -47,6 +49,17 @@ function Navigation() {
             >
               <TrendingUp className="w-4 h-4" />
               Progress
+            </Button>
+          </Link>
+          <Link href="/best-moments">
+            <Button
+              variant={location === "/best-moments" ? "secondary" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="link-best-moments"
+            >
+              <Award className="w-4 h-4" />
+              Best Moments
             </Button>
           </Link>
         </div>

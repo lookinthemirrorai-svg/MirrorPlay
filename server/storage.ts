@@ -41,7 +41,7 @@ import {
 } from "@shared/schema";
 import { randomUUID } from "crypto";
 import { db } from "./db";
-import { eq, desc, or } from "drizzle-orm";
+import { eq, desc, or, and } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -53,6 +53,10 @@ export interface IStorage {
   createSession(session: InsertSession): Promise<Session>;
   getSessions(userId?: string, limit?: number): Promise<Session[]>;
   getSessionById(id: string): Promise<Session | undefined>;
+  getBestSessions(userId: string, limit?: number): Promise<Session[]>;
+  getFavoriteSessions(userId: string, limit?: number): Promise<Session[]>;
+  toggleFavorite(sessionId: string): Promise<Session>;
+  getSessionsByTone(userId: string, tone: string, limit?: number): Promise<Session[]>;
   
   // User progress methods
   getUserProgress(userId: string): Promise<UserProgress | undefined>;
@@ -153,6 +157,48 @@ export class DatabaseStorage implements IStorage {
   async getSessionById(id: string): Promise<Session | undefined> {
     const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
     return session || undefined;
+  }
+
+  async getBestSessions(userId: string, limit: number = 5): Promise<Session[]> {
+    return await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.userId, userId))
+      .orderBy(desc(sessions.score))
+      .limit(limit);
+  }
+
+  async getFavoriteSessions(userId: string, limit: number = 20): Promise<Session[]> {
+    return await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.userId, userId), eq(sessions.isFavorite, true)))
+      .orderBy(desc(sessions.createdAt))
+      .limit(limit);
+  }
+
+  async toggleFavorite(sessionId: string): Promise<Session> {
+    const session = await this.getSessionById(sessionId);
+    if (!session) {
+      throw new Error("Session not found");
+    }
+
+    const [updated] = await db
+      .update(sessions)
+      .set({ isFavorite: !session.isFavorite })
+      .where(eq(sessions.id, sessionId))
+      .returning();
+
+    return updated;
+  }
+
+  async getSessionsByTone(userId: string, tone: string, limit: number = 10): Promise<Session[]> {
+    return await db
+      .select()
+      .from(sessions)
+      .where(and(eq(sessions.userId, userId), eq(sessions.tone, tone)))
+      .orderBy(desc(sessions.createdAt))
+      .limit(limit);
   }
 
   async getUserProgress(userId: string): Promise<UserProgress | undefined> {

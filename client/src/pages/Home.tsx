@@ -33,6 +33,23 @@ export default function Home() {
       pitchVariance?: number;
     };
   } | null>(null);
+  const [sessionData, setSessionData] = useState<{
+    id: string;
+    createdAt: string;
+    isFavorite?: boolean;
+  } | null>(null);
+  const [improvement, setImprovement] = useState<{
+    scoreDelta: number;
+    isPR: boolean;
+    averageScore: number;
+    previousScore: number;
+    previousSession: {
+      id: string;
+      score: number;
+      tips: string[] | null;
+      createdAt: string;
+    };
+  } | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const [dailyChallenge, setDailyChallenge] = useState<DailyChallenge | null>(null);
@@ -147,6 +164,12 @@ export default function Home() {
       };
       
       setResults(enhancedResults as any);
+      setSessionData({
+        id: response.session.id,
+        createdAt: response.session.createdAt,
+        isFavorite: false,
+      });
+      setImprovement(response.improvement || null);
       setNewBadges(response.newBadges);
       setPracticeState("results");
       
@@ -362,7 +385,7 @@ export default function Home() {
             </motion.div>
           )}
 
-          {practiceState === "results" && results && (
+          {practiceState === "results" && results && sessionData && (
             <motion.div
               key="results"
               initial={{ opacity: 0 }}
@@ -370,11 +393,15 @@ export default function Home() {
               exit={{ opacity: 0 }}
             >
               <ResultsCard
+                sessionId={sessionData.id}
                 tone={results.tone}
                 score={results.score}
                 tips={results.tips}
                 exampleResponses={results.exampleResponses}
                 vocalMetrics={results.vocalMetrics}
+                improvement={improvement}
+                isFavorite={sessionData.isFavorite}
+                createdAt={sessionData.createdAt}
                 onRetry={handleRetry}
                 onContinue={handleContinue}
               />

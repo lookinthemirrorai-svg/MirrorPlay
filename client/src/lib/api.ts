@@ -32,6 +32,18 @@ export interface ToneAnalysisResponse {
     confidenceScore: number | null;
     createdAt: string;
   } | null;
+  improvement?: {
+    scoreDelta: number;
+    isPR: boolean;
+    averageScore: number;
+    previousScore: number;
+    previousSession: {
+      id: string;
+      score: number;
+      tips: string[] | null;
+      createdAt: string;
+    };
+  } | null;
 }
 
 export interface Session {
@@ -179,6 +191,42 @@ export async function checkIn(): Promise<CheckInResponse> {
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: "Failed to check in" }));
     throw new Error(error.error || "Failed to check in");
+  }
+
+  return response.json();
+}
+
+export async function getBestSessions(limit: number = 5): Promise<Session[]> {
+  const response = await fetch(`${API_BASE}/api/sessions/best?limit=${limit}`);
+  
+  if (!response.ok) {
+    throw new Error("Failed to fetch best sessions");
+  }
+
+  return response.json();
+}
+
+export async function getFavoriteSessions(limit: number = 20): Promise<Session[]> {
+  const response = await fetch(`${API_BASE}/api/sessions/favorites?limit=${limit}`);
+  
+  if (!response.ok) {
+    throw new Error("Failed to fetch favorite sessions");
+  }
+
+  return response.json();
+}
+
+export async function toggleFavorite(sessionId: string): Promise<Session> {
+  const response = await fetch(`${API_BASE}/api/sessions/${sessionId}/favorite`, {
+    method: "PATCH",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Failed to toggle favorite" }));
+    throw new Error(error.error || "Failed to toggle favorite");
   }
 
   return response.json();

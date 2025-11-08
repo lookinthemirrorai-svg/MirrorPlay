@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, real, index, json, unique } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, integer, timestamp, real, index, json, unique, boolean } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -114,6 +114,7 @@ export const sessions = pgTable("sessions", {
   score: integer("score").notNull(),
   tips: text("tips").array(),
   exampleResponses: text("example_responses").array().default([]),
+  isFavorite: boolean("is_favorite").notNull().default(false),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -144,11 +144,45 @@ export function registerRoutes(app: Express, storage: IStorage) {
         savedVocalMetrics = await storage.createVocalMetrics(v);
       }
 
+      // Calculate improvement metrics
+      const previousToneSessions = await storage.getSessionsByTone(userId, result.tone, 100);
+      // Filter out the newly created session by ID to avoid comparing with itself
+      const filteredPreviousSessions = previousToneSessions.filter(s => s.id !== session.id);
+      const toneSessions = [session, ...filteredPreviousSessions];
+      
+      let improvement = null;
+      if (filteredPreviousSessions.length > 0) {
+        const previousSession = filteredPreviousSessions[0];
+        const scoreDelta = session.score - previousSession.score;
+        
+        const toneScores = toneSessions.map(s => s.score);
+        const maxScore = Math.max(...toneScores);
+        const isPR = session.score === maxScore && session.score > (previousSession?.score || 0);
+        
+        const averageScore = Math.round(
+          toneScores.reduce((sum, score) => sum + score, 0) / toneScores.length
+        );
+
+        improvement = {
+          scoreDelta,
+          isPR,
+          averageScore,
+          previousScore: previousSession.score,
+          previousSession: {
+            id: previousSession.id,
+            score: previousSession.score,
+            tips: previousSession.tips,
+            createdAt: previousSession.createdAt,
+          },
+        };
+      }
+
       res.status(201).json({
         session,
         result,
         newBadges: Array.from(badges).filter(b => !(progress.badges || []).includes(b)),
         vocalMetrics: savedVocalMetrics,
+        improvement,
       });
     } catch (e: any) {
       res.status(500).json({ error: e.message ?? "Failed to analyze tone" });
@@ -169,6 +203,57 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json(sessions);
     } catch {
       res.status(500).json({ error: "Failed to fetch sessions" });
+    }
+  });
+
+  // Get best sessions (top 5 highest scores)
+  app.get("/api/sessions/best", async (req, res) => {
+    try {
+      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      
+      const user = await ensureUserExists(userId);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+      
+      const limit = Math.min(parseInt(String(req.query.limit ?? "5"), 10) || 5, 20);
+      const bestSessions = await storage.getBestSessions(user.id, limit);
+      res.json(bestSessions);
+    } catch (error: any) {
+      console.error("Best sessions error:", error);
+      res.status(500).json({ error: "Failed to fetch best sessions" });
+    }
+  });
+
+  // Get favorited sessions
+  app.get("/api/sessions/favorites", async (req, res) => {
+    try {
+      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      
+      const user = await ensureUserExists(userId);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+      
+      const limit = Math.min(parseInt(String(req.query.limit ?? "20"), 10) || 20, 100);
+      const favoriteSessions = await storage.getFavoriteSessions(user.id, limit);
+      res.json(favoriteSessions);
+    } catch (error: any) {
+      console.error("Favorite sessions error:", error);
+      res.status(500).json({ error: "Failed to fetch favorite sessions" });
+    }
+  });
+
+  // Toggle favorite status on a session
+  app.patch("/api/sessions/:id/favorite", async (req, res) => {
+    try {
+      const sessionId = z.string().min(1).parse(req.params.id);
+      
+      const session = await storage.toggleFavorite(sessionId);
+      res.json(session);
+    } catch (error: any) {
+      console.error("Toggle favorite error:", error);
+      res.status(500).json({ error: error.message || "Failed to toggle favorite" });
     }
   });
 

@@ -2,22 +2,58 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
-import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle } from "lucide-react";
+import ImprovementDelta from "./ImprovementDelta";
+import BeforeAfterComparison from "./BeforeAfterComparison";
+import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle, Heart } from "lucide-react";
 import { motion } from "framer-motion";
 import { analyzeVocalMetrics, type VocalMetrics } from "@/lib/vocalCoach";
+import { toggleFavorite } from "@/lib/api";
+import { queryClient } from "@/lib/queryClient";
+import { useState } from "react";
+import { useToast } from "@/hooks/use-toast";
 
 interface ResultsCardProps {
+  sessionId: string;
   tone: string;
   score: number;
   tips: string[];
   exampleResponses?: string[];
   vocalMetrics?: VocalMetrics;
+  improvement?: {
+    scoreDelta: number;
+    isPR: boolean;
+    averageScore: number;
+    previousScore: number;
+    previousSession: {
+      id: string;
+      score: number;
+      tips: string[] | null;
+      createdAt: string;
+    };
+  } | null;
+  isFavorite?: boolean;
+  createdAt: string;
   onRetry?: () => void;
   onContinue?: () => void;
 }
 
-export default function ResultsCard({ tone, score, tips, exampleResponses, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
-  // Use the vocal coach to generate comprehensive feedback
+export default function ResultsCard({ 
+  sessionId, 
+  tone, 
+  score, 
+  tips, 
+  exampleResponses, 
+  vocalMetrics, 
+  improvement,
+  isFavorite = false,
+  createdAt,
+  onRetry, 
+  onContinue 
+}: ResultsCardProps) {
+  const [favorite, setFavorite] = useState(isFavorite);
+  const [isSaving, setIsSaving] = useState(false);
+  const { toast } = useToast();
+
   const vocalCoaching = vocalMetrics ? analyzeVocalMetrics(vocalMetrics, tone) : null;
   
   const getConfidenceDisplay = (confidenceScore: number) => {
@@ -29,16 +65,66 @@ export default function ResultsCard({ tone, score, tips, exampleResponses, vocal
       return { label: 'Fair Quality', variant: 'outline' as const, description: 'Consider improving recording conditions' };
     }
   };
+
+  const handleToggleFavorite = async () => {
+    setIsSaving(true);
+    try {
+      await toggleFavorite(sessionId);
+      setFavorite(!favorite);
+      queryClient.invalidateQueries({ queryKey: ['/api/sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/sessions/favorites'] });
+      
+      toast({
+        title: favorite ? "Removed from favorites" : "Saved to favorites!",
+        description: favorite 
+          ? "This moment has been removed from your collection." 
+          : "You can review this moment anytime in your Best Moments.",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save this moment. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsSaving(false);
+    }
+  };
   
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4 }}
+      className="space-y-4"
     >
+      {improvement && (
+        <ImprovementDelta
+          scoreDelta={improvement.scoreDelta}
+          isPR={improvement.isPR}
+          tone={tone}
+          currentScore={score}
+          averageScore={improvement.averageScore}
+          previousScore={improvement.previousScore}
+        />
+      )}
+
       <Card className="border-card-border">
         <CardHeader>
-          <CardTitle className="text-xl">Your Tone Analysis</CardTitle>
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-xl">Your Tone Analysis</CardTitle>
+            <Button
+              variant={favorite ? "default" : "outline"}
+              size="sm"
+              onClick={handleToggleFavorite}
+              disabled={isSaving}
+              className="gap-2"
+              data-testid="button-save-favorite"
+            >
+              <Heart className={`w-4 h-4 ${favorite ? "fill-current" : ""}`} />
+              {favorite ? "Saved" : "Save"}
+            </Button>
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           <ProgressMeter score={score} label={tone} />
@@ -172,6 +258,18 @@ export default function ResultsCard({ tone, score, tips, exampleResponses, vocal
           </div>
         </CardContent>
       </Card>
+
+      {improvement?.previousSession && (
+        <BeforeAfterComparison
+          currentSession={{
+            score,
+            tips,
+            createdAt,
+          }}
+          previousSession={improvement.previousSession}
+          tone={tone}
+        />
+      )}
     </motion.div>
   );
 }
