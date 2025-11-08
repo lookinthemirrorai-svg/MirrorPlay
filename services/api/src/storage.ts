@@ -1,4 +1,6 @@
 import { 
+  type User,
+  type InsertUser,
   type Wallet,
   type InsertWallet,
   type Ledger,
@@ -11,17 +13,55 @@ import {
   type InsertSubmission,
   type Gift,
   type InsertGift,
+  users,
   wallets,
   ledgers,
   streaks,
   challenges,
   submissions,
   gifts,
-} from '@shared/schema.js';
+} from '../../../shared/schema.js';
 import { db } from './db.js';
-import { eq, desc } from 'drizzle-orm';
+import { eq, desc, or } from 'drizzle-orm';
 
 export class Storage {
+  // User methods
+  async getUser(id: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
+  }
+
+  async getUserByUsername(username: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
+  }
+
+  async createUser(insertUser: InsertUser): Promise<User> {
+    const [user] = await db.insert(users).values(insertUser).returning();
+    return user;
+  }
+
+  async ensureUserExists(userIdOrUsername: string): Promise<User> {
+    // First, try to find by ID
+    let user = await this.getUser(userIdOrUsername);
+    
+    if (!user) {
+      // If not found by ID, try by username
+      user = await this.getUserByUsername(userIdOrUsername);
+    }
+    
+    if (!user) {
+      // Create user if not found
+      user = await this.createUser({
+        username: userIdOrUsername,
+        email: null,
+        password: null,
+        handle: null,
+      });
+    }
+    
+    return user;
+  }
   // Wallet methods
   async getWallet(userId: string): Promise<Wallet | undefined> {
     const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));

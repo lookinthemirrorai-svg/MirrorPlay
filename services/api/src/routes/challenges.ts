@@ -33,7 +33,10 @@ r.post('/assign', async (req, res) => {
 
 r.post('/submit', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const { challengeId, text = '', mode = 'practice' } = req.body || {};
     
     if (!challengeId) {

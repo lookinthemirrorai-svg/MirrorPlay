@@ -12,7 +12,10 @@ const GIFT_COSTS: Record<string, number> = {
 
 r.post('/send', async (req, res) => {
   try {
-    const senderId = req.headers['x-user'] as string || 'demo';
+    const senderIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const sender = await storage.ensureUserExists(senderIdOrUsername);
+    const senderId = sender.id;
+    
     const { receiverId, kind, message, contextTag } = req.body || {};
     
     if (!receiverId || !kind) {
@@ -23,11 +26,14 @@ r.post('/send', async (req, res) => {
       return res.status(400).json({ error: 'tone_mismatch' });
     }
     
+    // Ensure receiver exists
+    const receiver = await storage.ensureUserExists(receiverId);
+    
     const costPP = GIFT_COSTS[kind] || 5;
     
     const gift = await storage.createGift({
       senderId,
-      receiverId,
+      receiverId: receiver.id,
       kind,
       message: message || null,
       costPP,
@@ -43,7 +49,10 @@ r.post('/send', async (req, res) => {
 
 r.get('/sent', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const gifts = await storage.getGiftsSent(userId);
     res.json({ gifts });
   } catch (error) {
@@ -54,7 +63,10 @@ r.get('/sent', async (req, res) => {
 
 r.get('/received', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const gifts = await storage.getGiftsReceived(userId);
     res.json({ gifts });
   } catch (error) {

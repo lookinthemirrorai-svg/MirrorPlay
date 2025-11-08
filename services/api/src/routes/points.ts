@@ -5,7 +5,10 @@ const r = Router();
 
 r.get('/', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const wallet = await storage.getWallet(userId);
     const balance = wallet?.balance ?? 0;
     res.json({ balance, lastEarned: null, lastSpent: null });
@@ -17,7 +20,10 @@ r.get('/', async (req, res) => {
 
 r.post('/earn', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const { amount = 5, reason = 'challenge', refId = null } = req.body || {};
     
     const wallet = await storage.getWallet(userId);
@@ -41,7 +47,10 @@ r.post('/earn', async (req, res) => {
 
 r.post('/spend', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const { amount = 5, reason = 'gift', refId = null } = req.body || {};
     
     const wallet = await storage.getWallet(userId);

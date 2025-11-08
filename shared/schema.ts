@@ -107,7 +107,7 @@ export const subscriptions = pgTable("subscriptions", {
 // Voice coaching tables (existing)
 export const sessions = pgTable("sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id"),
+  userId: varchar("user_id").notNull().references(() => users.id),
   prompt: text("prompt"),
   text: text("text").notNull(),
   tone: text("tone").notNull(),
@@ -119,7 +119,7 @@ export const sessions = pgTable("sessions", {
 
 export const userProgress = pgTable("user_progress", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id"),
+  userId: varchar("user_id").notNull().references(() => users.id),
   totalPractices: integer("total_practices").default(0).notNull(),
   totalPoints: integer("total_points").default(0).notNull(),
   badges: text("badges").array().default([]).notNull(),

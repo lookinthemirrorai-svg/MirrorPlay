@@ -8,6 +8,29 @@ export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
   const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
+  // Helper to ensure user exists - handles both UUIDs and usernames
+  const ensureUserExists = async (userIdOrUsername: string) => {
+    // First, try to find by ID
+    let user = await storage.getUser(userIdOrUsername);
+    
+    if (!user) {
+      // If not found by ID, try by username
+      user = await storage.getUserByUsername(userIdOrUsername);
+    }
+    
+    if (!user) {
+      // Create user if not found (with proper defaults)
+      user = await storage.createUser({
+        username: userIdOrUsername,
+        email: null,
+        password: null,
+        handle: null,
+      });
+    }
+    
+    return user;
+  };
+
   const REQ_ANALYZE = z.object({
     text: z.string().trim().min(1).max(1000),
     prompt: z.string().trim().min(1).max(500),
@@ -25,7 +48,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
   app.post("/api/analyze", async (req, res) => {
     try {
-      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      const userIdOrUsername = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
 
       const parsed = REQ_ANALYZE.safeParse(req.body);
       if (!parsed.success) {
@@ -36,6 +59,13 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
       // Pass prompt and vocal metrics to tone analysis for context-aware feedback
       const result = await analyzeTone(text, prompt, parsed.data.vocalMetrics);
+
+      // Ensure the user exists and get the actual user.id
+      const user = await ensureUserExists(userIdOrUsername);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+      const userId = user.id;
 
       // Validate DB payload right before insert
       const sessionInsert = insertSessionSchema.parse({
@@ -126,8 +156,14 @@ export function registerRoutes(app: Express, storage: IStorage) {
   app.get("/api/sessions", async (req, res) => {
     try {
       const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      
+      const user = await ensureUserExists(userId);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+      
       const limit = Math.min(parseInt(String(req.query.limit ?? "20"), 10) || 20, 100);
-      const sessions = await storage.getSessions(userId, limit);
+      const sessions = await storage.getSessions(user.id, limit);
       res.json(sessions);
     } catch {
       res.status(500).json({ error: "Failed to fetch sessions" });
@@ -141,7 +177,13 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
 
-      const userId = "anonymous";
+      // Ensure the user exists and get the actual user.id
+      const user = await ensureUserExists("anonymous");
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find anonymous user" });
+      }
+      const userId = user.id;
+      
       let progress = await storage.getUserProgress(userId);
 
       if (!progress) {

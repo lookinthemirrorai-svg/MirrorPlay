@@ -5,7 +5,10 @@ const r = Router();
 
 r.get('/me', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const streak = await storage.getStreak(userId);
     
     if (!streak) {
@@ -25,7 +28,10 @@ r.get('/me', async (req, res) => {
 
 r.post('/checkin', async (req, res) => {
   try {
-    const userId = req.headers['x-user'] as string || 'demo';
+    const userIdOrUsername = req.headers['x-user'] as string || 'demo';
+    const user = await storage.ensureUserExists(userIdOrUsername);
+    const userId = user.id;
+    
     const now = new Date();
     const nowMs = now.getTime();
     
