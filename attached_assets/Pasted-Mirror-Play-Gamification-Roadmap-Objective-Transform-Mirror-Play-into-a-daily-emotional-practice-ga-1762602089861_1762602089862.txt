@@ -1,0 +1,90 @@
+Mirror Play Gamification Roadmap
+Objective
+
+Transform Mirror Play into a daily emotional-practice game that rewards consistency, calmness, and reflection. Core KPIs:
+
+DAU (Daily Active Users) ≥ 40% of installs
+
+7-Day Retention ≥ 30%
+
+Avg. Session Time ≥ 3 minutes
+
+Challenge Completion Rate ≥ 60%
+
+Phase 1 — Core Habit Loop (Weeks 1–4)
+
+Goal: Build the foundation for daily use.
+
+Features
+
+Mirror Streaks: reward daily logins and emotional practice.
+
+Mood Wheel: randomized 30-second daily challenge (e.g., “Respond calmly to frustration”).
+
+XP + Level System: unlock badges (“Balanced,” “Grounded,” “Empath”).
+
+Quick Feedback: instant mirror animation shows calmness/empathy score.
+
+Metrics
+
+Streak continuation ≥ 5 days
+
+Avg. session length ≥ 2 minutes
+
+Phase 2 — Social Reflection (Weeks 5–8)
+
+Goal: Introduce community and friendly competition.
+
+Features
+
+Mirror Circles: small user groups for shared challenges or couple practice.
+
+Leaderboard: weekly rankings for Calmness and Empathy scores.
+
+Duet Mode: users remix or reply to a friend’s “Mirror Challenge.”
+
+Invite Bonus: referral rewards (bonus XP or cosmetic upgrades).
+
+Metrics
+
+25% of users in Circles
+
+≥ 15% referral growth rate
+
+Phase 3 — Emotional Mastery System (Weeks 9–12)
+
+Goal: Turn emotional progress into long-term achievement.
+
+Features
+
+Avatar Growth Path: avatars evolve with consistent streaks.
+
+Skill Trees: unlock “Calm,” “Clarity,” and “Compassion” tracks with short lessons.
+
+Peace Meter Widget: home-screen tracker for mood stability.
+
+Voice Tone Quests: record tone-based challenges for XP bonuses.
+
+Metrics
+
+50% of users complete a skill tree node
+
+Weekly retention ≥ 35%
+
+Phase 4 — Seasonal Expansion (Quarterly)
+
+Goal: Keep the app fresh and cultural.
+
+Features
+
+Seasonal Events: “Peace Week,” “Tone Trials,” “Empathy Month.”
+
+Limited-time Rewards: themed avatar skins and bonus XP.
+
+Community Challenges: group goals (e.g., “10,000 calm responses worldwide”).
+
+Metrics
+
+Seasonal participation ≥ 60% of active users
+
+DAU ≥ 50% of installs during events
