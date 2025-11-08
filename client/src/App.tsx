@@ -8,6 +8,7 @@ import Home from "@/pages/Home";
 import Progress from "@/pages/Progress";
 import { Button } from "@/components/ui/button";
 import { Home as HomeIcon, TrendingUp } from "lucide-react";
+import { useEffect } from "react";
 
 function Router() {
   return (
@@ -55,6 +56,11 @@ function Navigation() {
 }
 
 function App() {
+  // Force dark mode
+  useEffect(() => {
+    document.documentElement.classList.add('dark');
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

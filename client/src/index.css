@@ -64,9 +64,9 @@
 
   --accent-foreground: 0 0% 17%;
 
-  /* Mirror/Hue colors - pinkish-purple like Philips Hue */
-  --mirror-glow: 320 90% 65%;
-  --mirror-glow-secondary: 280 85% 60%;
+  /* Mirror/Hue colors - pinkish-purple like Philips Hue - BRIGHT */
+  --mirror-glow: 320 100% 75%;
+  --mirror-glow-secondary: 280 100% 70%;
 
   --destructive: 8 48% 58%;
 
@@ -207,9 +207,9 @@
 
   --accent-foreground: 40 10% 95%;
 
-  /* Mirror/Hue colors - pinkish-purple like Philips Hue (same in dark mode) */
-  --mirror-glow: 320 90% 65%;
-  --mirror-glow-secondary: 280 85% 60%;
+  /* Mirror/Hue colors - pinkish-purple like Philips Hue - BRIGHT */
+  --mirror-glow: 320 100% 75%;
+  --mirror-glow-secondary: 280 100% 70%;
 
   --destructive: 8 48% 58%;
 
