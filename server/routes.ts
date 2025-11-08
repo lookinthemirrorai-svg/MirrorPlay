@@ -19,6 +19,7 @@ import {
   checkAndAwardWeeklyPTBonus,
   generateWeeklyInsightCard,
 } from "./lib/weeklyBenefits";
+import { getAllGifts, getGiftsByTier } from "./lib/giftEffects";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
@@ -1015,6 +1016,23 @@ export function registerRoutes(app: Express, storage: IStorage) {
     } catch (error: any) {
       console.error("Get gifts sent error:", error);
       res.status(500).json({ error: error.message || "Failed to get gifts" });
+    }
+  });
+
+  app.get("/api/gifts/available", async (req, res) => {
+    try {
+      const allGifts = getAllGifts();
+      const giftsByTier = getGiftsByTier();
+
+      res.json({
+        all: allGifts,
+        byTier: giftsByTier,
+      });
+    } catch (error: any) {
+      console.error("Get available gifts error:", error);
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to get available gifts" });
     }
   });
 
