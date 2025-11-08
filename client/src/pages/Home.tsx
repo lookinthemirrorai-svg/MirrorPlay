@@ -9,21 +9,7 @@ import { Sparkles } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { analyzeText, getUserProgress, type UserProgress } from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
-
-const DAILY_PROMPTS = [
-  {
-    prompt: "Describe how you feel when someone interrupts you during an important conversation.",
-    scenario: "Workplace Communication"
-  },
-  {
-    prompt: "How do you respond when you receive constructive criticism from a colleague?",
-    scenario: "Professional Growth"
-  },
-  {
-    prompt: "Express what goes through your mind when someone disagrees with your idea.",
-    scenario: "Collaborative Discussion"
-  }
-];
+import { getRandomPrompt } from "@shared/questionBank";
 
 type PracticeState = "idle" | "responding" | "analyzing" | "results";
 
@@ -44,9 +30,8 @@ export default function Home() {
   } | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
+  const [currentPrompt] = useState<string>(() => getRandomPrompt());
   const { toast } = useToast();
-
-  const currentPrompt = DAILY_PROMPTS[0];
 
   useEffect(() => {
     loadProgress();
@@ -173,8 +158,8 @@ export default function Home() {
               className="space-y-4"
             >
               <ChallengeCard
-                prompt={currentPrompt.prompt}
-                scenario={currentPrompt.scenario}
+                prompt={currentPrompt}
+                scenario="Communication Challenge"
                 enableVoice={true}
                 autoPlayVoice={false}
               />
@@ -199,8 +184,8 @@ export default function Home() {
               className="space-y-4"
             >
               <ChallengeCard
-                prompt={currentPrompt.prompt}
-                scenario={currentPrompt.scenario}
+                prompt={currentPrompt}
+                scenario="Communication Challenge"
                 enableVoice={true}
                 autoPlayVoice={true}
               />
