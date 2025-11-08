@@ -426,7 +426,14 @@ export async function applyGiftEffect(
 
       const activeBoosts = (progress.activeBoosts as any) || {};
       const unlockedDecorations = activeBoosts.unlockedDecorations || [];
-      const decorations = ["star", "crown", "gem", "wings", "phoenix", "dragon"];
+      const decorations = [
+        "star",
+        "crown",
+        "gem",
+        "wings",
+        "phoenix",
+        "dragon",
+      ];
 
       // Find first locked decoration
       const availableDecoration = decorations.find(
@@ -497,7 +504,8 @@ export async function applyGiftEffect(
         `You're averaging ${Math.round(avgScore)} - ${avgScore >= 80 ? "excellent mastery" : avgScore >= 70 ? "strong progress" : "building your foundation"}.`,
       ];
 
-      const randomInsight = insights[Math.floor(Math.random() * insights.length)];
+      const randomInsight =
+        insights[Math.floor(Math.random() * insights.length)];
 
       return {
         effectApplied: "Insight Card Generated",
@@ -574,7 +582,7 @@ export function getAllGifts() {
 
 export function getGiftsByTier() {
   const gifts = getAllGifts();
-  
+
   return {
     starter: gifts.filter((g) => g.costPP <= 50),
     standard: gifts.filter((g) => g.costPP > 50 && g.costPP <= 150),

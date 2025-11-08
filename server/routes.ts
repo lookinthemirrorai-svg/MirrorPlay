@@ -177,8 +177,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
       // Streak calc by days with freeze/grace period
       const userSub = await storage.getSubscription(userId);
       const tier = userSub?.tier || "free";
-      const streakProtection = SUBSCRIPTION_TIERS[tier as TierName]?.streakProtection || 1;
-      
+      const streakProtection =
+        SUBSCRIPTION_TIERS[tier as TierName]?.streakProtection || 1;
+
       const last = streak.lastCheckin ? new Date(streak.lastCheckin) : null;
       const dayDiff = last
         ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000)
@@ -550,7 +551,11 @@ export function registerRoutes(app: Express, storage: IStorage) {
         tier,
         storage,
       );
-      const insightCard = await generateWeeklyInsightCard(userId, tier, storage);
+      const insightCard = await generateWeeklyInsightCard(
+        userId,
+        tier,
+        storage,
+      );
 
       // Refresh progress if bonus was awarded
       if (weeklyBonus.awarded) {

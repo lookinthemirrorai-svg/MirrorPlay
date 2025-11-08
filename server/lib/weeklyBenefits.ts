@@ -21,12 +21,7 @@ export async function checkAndAwardWeeklyPTBonus(
     : null;
 
   if (!lastBonusDate) {
-    await storage.addPT(
-      userId,
-      200,
-      "Weekly Pro Mind Bonus",
-      "weekly_bonus",
-    );
+    await storage.addPT(userId, 200, "Weekly Pro Mind Bonus", "weekly_bonus");
     await storage.updateUserProgress(userId, {
       lastWeeklyBonusDate: now,
     });
@@ -36,12 +31,7 @@ export async function checkAndAwardWeeklyPTBonus(
   const daysSinceLastBonus = differenceInDays(now, lastBonusDate);
 
   if (daysSinceLastBonus >= 7) {
-    await storage.addPT(
-      userId,
-      200,
-      "Weekly Pro Mind Bonus",
-      "weekly_bonus",
-    );
+    await storage.addPT(userId, 200, "Weekly Pro Mind Bonus", "weekly_bonus");
     await storage.updateUserProgress(userId, {
       lastWeeklyBonusDate: now,
     });
@@ -155,13 +145,12 @@ async function createInsightCard(
     .slice(0, 3)
     .map(([tone]) => tone);
 
-  const previousWeekSessions = sessions
-    .filter((s) => {
-      const sessionDate = new Date(s.createdAt);
-      const previousWeekStart = new Date(weekStart);
-      previousWeekStart.setDate(previousWeekStart.getDate() - 7);
-      return sessionDate >= previousWeekStart && sessionDate < weekStart;
-    });
+  const previousWeekSessions = sessions.filter((s) => {
+    const sessionDate = new Date(s.createdAt);
+    const previousWeekStart = new Date(weekStart);
+    previousWeekStart.setDate(previousWeekStart.getDate() - 7);
+    return sessionDate >= previousWeekStart && sessionDate < weekStart;
+  });
 
   const previousAverage =
     previousWeekSessions.length > 0
