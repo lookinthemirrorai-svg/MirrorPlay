@@ -282,36 +282,62 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       <Card>
         <CardContent className="p-6">
           <div className="flex flex-col items-center gap-4">
-            {/* Recording Button */}
-            <Button
-              size="lg"
-              variant={isRecording ? "destructive" : "default"}
-              className="rounded-full w-20 h-20"
-              onClick={isRecording ? stopRecording : startRecording}
-              data-testid="button-voice-record"
-            >
-              <AnimatePresence mode="wait">
-                {isRecording ? (
+            {/* Recording Button with Voice Activity Animation */}
+            <div className="relative">
+              {/* Animated rings when voice is active */}
+              {isRecording && currentMetrics.isVoiceActive && (
+                <>
                   <motion.div
-                    key="recording"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                  >
-                    <Square className="w-8 h-8" fill="currentColor" />
-                  </motion.div>
-                ) : (
+                    className="absolute inset-0 rounded-full border-4 border-primary"
+                    initial={{ scale: 1, opacity: 0.6 }}
+                    animate={{ scale: 1.4, opacity: 0 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "easeOut" }}
+                  />
                   <motion.div
-                    key="idle"
-                    initial={{ scale: 0 }}
-                    animate={{ scale: 1 }}
-                    exit={{ scale: 0 }}
-                  >
-                    <Mic className="w-8 h-8" />
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </Button>
+                    className="absolute inset-0 rounded-full border-4 border-primary"
+                    initial={{ scale: 1, opacity: 0.6 }}
+                    animate={{ scale: 1.4, opacity: 0 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "easeOut", delay: 0.3 }}
+                  />
+                  <motion.div
+                    className="absolute inset-0 rounded-full border-4 border-primary"
+                    initial={{ scale: 1, opacity: 0.6 }}
+                    animate={{ scale: 1.4, opacity: 0 }}
+                    transition={{ duration: 1, repeat: Infinity, ease: "easeOut", delay: 0.6 }}
+                  />
+                </>
+              )}
+              
+              <Button
+                size="lg"
+                variant={isRecording ? "destructive" : "default"}
+                className="rounded-full w-20 h-20 relative z-10"
+                onClick={isRecording ? stopRecording : startRecording}
+                data-testid="button-voice-record"
+              >
+                <AnimatePresence mode="wait">
+                  {isRecording ? (
+                    <motion.div
+                      key="recording"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0 }}
+                    >
+                      <Square className="w-8 h-8" fill="currentColor" />
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="idle"
+                      initial={{ scale: 0 }}
+                      animate={{ scale: 1 }}
+                      exit={{ scale: 0 }}
+                    >
+                      <Mic className="w-8 h-8" />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </Button>
+            </div>
 
             {/* Status */}
             <div className="text-center">

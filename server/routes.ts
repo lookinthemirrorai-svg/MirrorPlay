@@ -11,10 +11,10 @@ export function registerRoutes(app: Express, storage: IStorage) {
   const REQ_ANALYZE = z.object({
     text: z.string().trim().min(1).max(1000),
     vocalMetrics: z.object({
-      pitch: z.number().min(0).max(500).optional(),
-      paceWpm: z.number().min(40).max(240).optional(),
-      volumeDb: z.number().min(-60).max(0).optional(),
-      pauses: z.number().min(0).max(50).optional(),
+      avgPitch: z.number().min(0).max(500).optional(),
+      avgVolume: z.number().min(-60).max(0).optional(),
+      speakingRate: z.number().min(0).max(300).optional(),
+      pitchVariance: z.number().min(0).max(200).optional(),
     }).partial().optional(),
   });
 
