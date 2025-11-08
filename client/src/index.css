@@ -207,6 +207,10 @@
 
   --accent-foreground: 40 10% 95%;
 
+  /* Mirror/Hue colors - pinkish-purple like Philips Hue (same in dark mode) */
+  --mirror-glow: 300 76% 72%;
+  --mirror-glow-secondary: 280 68% 65%;
+
   --destructive: 8 48% 58%;
 
   --destructive-foreground: 40 10% 95%;

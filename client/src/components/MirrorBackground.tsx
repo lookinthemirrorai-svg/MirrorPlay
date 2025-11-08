@@ -22,7 +22,7 @@ export default function MirrorBackground() {
             style={{
               background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow-secondary)) 40%, transparent 70%)`,
               animation: "mirror-glow 6s ease-in-out infinite",
-              opacity: 0.2,
+              opacity: 0.4,
             }}
           />
           
@@ -32,7 +32,7 @@ export default function MirrorBackground() {
             style={{
               background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow-secondary)) 30%, transparent 60%)`,
               filter: "blur(60px)",
-              opacity: 0.15,
+              opacity: 0.3,
             }}
           />
           
@@ -45,7 +45,7 @@ export default function MirrorBackground() {
             }}
             animate={{
               scale: [1, 1.1, 1],
-              opacity: [0.25, 0.35, 0.25],
+              opacity: [0.4, 0.5, 0.4],
             }}
             transition={{
               duration: 4,
@@ -62,7 +62,7 @@ export default function MirrorBackground() {
         style={{
           background: `radial-gradient(circle, hsl(var(--mirror-glow)) 0%, transparent 70%)`,
           filter: "blur(30px)",
-          opacity: 0.1,
+          opacity: 0.25,
         }}
         animate={{
           y: [0, -20, 0],
@@ -81,7 +81,7 @@ export default function MirrorBackground() {
         style={{
           background: `radial-gradient(circle, hsl(var(--mirror-glow-secondary)) 0%, transparent 70%)`,
           filter: "blur(35px)",
-          opacity: 0.1,
+          opacity: 0.25,
         }}
         animate={{
           y: [0, 20, 0],
