@@ -69,6 +69,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
   app.post("/api/analyze", async (req, res) => {
     try {
+      const { canPerformAction, getPPMultiplier } = await import(
+        "./lib/subscriptionTiers"
+      );
       const userIdOrUsername = z
         .string()
         .min(1)
@@ -83,9 +86,6 @@ export function registerRoutes(app: Express, storage: IStorage) {
       const text = parsed.data.text.trim();
       const prompt = parsed.data.prompt.trim();
 
-      // Pass prompt and vocal metrics to tone analysis for context-aware feedback
-      const result = await analyzeTone(text, prompt, parsed.data.vocalMetrics);
-
       // Ensure the user exists and get the actual user.id
       const user = await ensureUserExists(userIdOrUsername);
       if (!user) {
@@ -93,17 +93,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
       }
       const userId = user.id;
 
-      // Validate DB payload right before insert
-      const sessionInsert = insertSessionSchema.parse({
-        userId,
-        prompt,
-        text,
-        tone: result.tone,
-        score: result.score,
-        tips: result.tips,
-        exampleResponses: result.exampleResponses,
-      });
-      const session = await storage.createSession(sessionInsert);
+      // Get user's subscription tier
+      const subscription = await storage.getSubscription(userId);
+      const currentTier = subscription?.tier || "free";
 
       // Load progress
       const now = new Date();
@@ -116,6 +108,52 @@ export function registerRoutes(app: Express, storage: IStorage) {
           badges: [],
           lastPracticeDate: null,
         }));
+
+      // Check if daily practice counter needs reset
+      const startOfToday = startOfDay(now);
+      const lastPracticeReset = progress.lastPracticeReset
+        ? new Date(progress.lastPracticeReset)
+        : null;
+
+      let dailyPracticeCount = progress.dailyPracticeCount || 0;
+
+      if (
+        !lastPracticeReset ||
+        lastPracticeReset.getTime() < startOfToday.getTime()
+      ) {
+        dailyPracticeCount = 0;
+      }
+
+      // Check practice limit before processing
+      const practiceCheck = canPerformAction(
+        currentTier,
+        "practice",
+        dailyPracticeCount,
+      );
+
+      if (!practiceCheck.allowed) {
+        return res.status(403).json({
+          error: "Daily practice limit reached",
+          limit: practiceCheck.limit,
+          currentTier,
+          upgradeRequired: true,
+        });
+      }
+
+      // Pass prompt and vocal metrics to tone analysis for context-aware feedback
+      const result = await analyzeTone(text, prompt, parsed.data.vocalMetrics);
+
+      // Validate DB payload right before insert
+      const sessionInsert = insertSessionSchema.parse({
+        userId,
+        prompt,
+        text,
+        tone: result.tone,
+        score: result.score,
+        tips: result.tips,
+        exampleResponses: result.exampleResponses,
+      });
+      const session = await storage.createSession(sessionInsert);
 
       // Load or create streak
       let streak = await storage.getStreak(userId);
@@ -163,12 +201,14 @@ export function registerRoutes(app: Express, storage: IStorage) {
       ];
       if (required.every((t) => uniqueTones.has(t))) badges.add("explorer");
 
-      // Update progress (without streak)
+      // Increment daily practice counter and update progress
       await storage.updateUserProgress(userId, {
         totalPractices,
         totalPoints,
         badges: Array.from(badges),
         lastPracticeDate: now,
+        dailyPracticeCount: dailyPracticeCount + 1,
+        lastPracticeReset: startOfToday,
       });
 
       // Update streak separately
@@ -294,11 +334,21 @@ export function registerRoutes(app: Express, storage: IStorage) {
       }
 
       // Apply boost multiplier
-      const totalPPEarned = basePPEarned * boostMultiplier;
+      let totalPPEarned = basePPEarned * boostMultiplier;
 
       if (boostActive) {
         fullBreakdown.push(
           `Growth Boost: ${basePPEarned} PP × 2 = ${totalPPEarned} PP`,
+        );
+      }
+
+      // Apply subscription tier PP multiplier
+      const tierMultiplier = getPPMultiplier(currentTier);
+      if (tierMultiplier > 1.0) {
+        const beforeTierMultiplier = totalPPEarned;
+        totalPPEarned = Math.round(totalPPEarned * tierMultiplier);
+        fullBreakdown.push(
+          `${currentTier === "peace_plus" ? "Peace+" : "Pro Mind"} Tier Bonus: ${beforeTierMultiplier} PP × ${tierMultiplier} = ${totalPPEarned} PP`,
         );
       }
 
@@ -677,12 +727,93 @@ export function registerRoutes(app: Express, storage: IStorage) {
     }
   });
 
+  // Subscription endpoint
+  app.get("/api/subscription", async (req, res) => {
+    try {
+      const { getTierInfo, canPerformAction } = await import(
+        "./lib/subscriptionTiers"
+      );
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
+      const user = await ensureUserExists(userIdOrUsername);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+
+      const subscription = await storage.getSubscription(user.id);
+      const currentTier = subscription?.tier || "free";
+      const tierInfo = getTierInfo(currentTier);
+
+      const progress = await storage.getUserProgress(user.id);
+
+      const now = new Date();
+      const lastPracticeReset = progress?.lastPracticeReset
+        ? new Date(progress.lastPracticeReset)
+        : null;
+      const lastGiftReset = progress?.lastGiftReset
+        ? new Date(progress.lastGiftReset)
+        : null;
+
+      const startOfToday = startOfDay(now);
+
+      let dailyPracticeCount = progress?.dailyPracticeCount || 0;
+      let dailyGiftsSent = progress?.dailyGiftsSent || 0;
+
+      if (
+        !lastPracticeReset ||
+        lastPracticeReset.getTime() < startOfToday.getTime()
+      ) {
+        dailyPracticeCount = 0;
+      }
+
+      if (!lastGiftReset || lastGiftReset.getTime() < startOfToday.getTime()) {
+        dailyGiftsSent = 0;
+      }
+
+      const practiceCheck = canPerformAction(
+        currentTier,
+        "practice",
+        dailyPracticeCount,
+      );
+      const giftCheck = canPerformAction(
+        currentTier,
+        "send_gift",
+        dailyGiftsSent,
+      );
+
+      res.json({
+        tier: currentTier,
+        tierName: tierInfo.name,
+        price: tierInfo.price,
+        dailyPracticeLimit: tierInfo.dailyPracticeLimit,
+        dailyGiftLimit: tierInfo.dailyGiftLimit,
+        ppMultiplier: tierInfo.ppMultiplier,
+        features: tierInfo.features,
+        usage: {
+          practicesUsedToday: dailyPracticeCount,
+          giftsUsedToday: dailyGiftsSent,
+          remainingPractices: practiceCheck.remaining,
+          remainingGifts: giftCheck.remaining,
+        },
+      });
+    } catch (error: any) {
+      console.error("Subscription endpoint error:", error);
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to get subscription info" });
+    }
+  });
+
   // Gift endpoints
   app.post("/api/gifts/send", async (req, res) => {
     try {
       const { GIFT_TYPES, isGiftTypeValid, applyGiftEffect } = await import(
         "./lib/giftEffects"
       );
+      const { canPerformAction } = await import("./lib/subscriptionTiers");
       const userIdOrUsername = z
         .string()
         .min(1)
@@ -712,6 +843,48 @@ export function registerRoutes(app: Express, storage: IStorage) {
       // Ensure sender exists
       const sender = await ensureUserExists(userIdOrUsername);
 
+      // Get sender's subscription tier
+      const subscription = await storage.getSubscription(sender.id);
+      const currentTier = subscription?.tier || "free";
+
+      // Get sender's progress to check daily gift limit
+      const senderProgress = await storage.getUserProgress(sender.id);
+      if (!senderProgress) {
+        return res.status(500).json({ error: "Failed to get user progress" });
+      }
+
+      // Check if daily gift counter needs reset
+      const now = new Date();
+      const startOfToday = startOfDay(now);
+      const lastGiftReset = senderProgress.lastGiftReset
+        ? new Date(senderProgress.lastGiftReset)
+        : null;
+
+      let dailyGiftsSent = senderProgress.dailyGiftsSent || 0;
+
+      if (
+        !lastGiftReset ||
+        lastGiftReset.getTime() < startOfToday.getTime()
+      ) {
+        dailyGiftsSent = 0;
+      }
+
+      // Check gift limit before processing
+      const giftCheck = canPerformAction(
+        currentTier,
+        "send_gift",
+        dailyGiftsSent,
+      );
+
+      if (!giftCheck.allowed) {
+        return res.status(403).json({
+          error: "Daily gift limit reached",
+          limit: giftCheck.limit,
+          currentTier,
+          upgradeRequired: true,
+        });
+      }
+
       // Get receiver by username
       let receiver = await storage.getUserByUsername(receiverUsername);
       if (!receiver) {
@@ -731,6 +904,12 @@ export function registerRoutes(app: Express, storage: IStorage) {
           current: senderWallet.balance || 0,
         });
       }
+
+      // Increment daily gift counter
+      await storage.updateUserProgress(sender.id, {
+        dailyGiftsSent: dailyGiftsSent + 1,
+        lastGiftReset: startOfToday,
+      });
 
       // Deduct PP from sender
       const newSenderBalance = (senderWallet.balance || 0) - giftType.costPP;
@@ -802,6 +981,30 @@ export function registerRoutes(app: Express, storage: IStorage) {
     } catch (error: any) {
       console.error("Get gifts sent error:", error);
       res.status(500).json({ error: error.message || "Failed to get gifts" });
+    }
+  });
+
+  // Daily reset endpoint (internal use - can be called by cron job)
+  app.post("/api/reset-daily-limits", async (req, res) => {
+    try {
+      // This endpoint could be protected by an API key in production
+      // For now, we'll allow it for testing purposes
+      
+      // Note: This implementation resets counters on-demand for all users
+      // In production, you'd want to either:
+      // 1. Call this from a cron job daily at midnight
+      // 2. Or implement automatic reset check in the endpoints (which we already do)
+      
+      // Since we're already doing automatic resets in the endpoints,
+      // this endpoint is mainly for manual testing or forced resets
+      
+      res.json({ 
+        message: "Daily limits are reset automatically per user when they interact with the app. This endpoint is not necessary in the current implementation.",
+        info: "Counters reset automatically when users make requests after midnight."
+      });
+    } catch (error: any) {
+      console.error("Reset daily limits error:", error);
+      res.status(500).json({ error: error.message || "Failed to reset limits" });
     }
   });
 }

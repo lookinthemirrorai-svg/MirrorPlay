@@ -6,6 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Heart, Award, Zap, Gem, Gift, Send, Inbox, Sparkles } from "lucide-react";
 import GiftModal from "@/components/GiftModal";
+import UpgradePrompt from "@/components/UpgradePrompt";
 import MirrorBackground from "@/components/MirrorBackground";
 import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
@@ -54,6 +55,8 @@ type GiftType = keyof typeof GIFT_TYPES;
 export default function Gifts() {
   const [selectedGiftType, setSelectedGiftType] = useState<GiftType | undefined>();
   const [modalOpen, setModalOpen] = useState(false);
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  const [limitReachedTier, setLimitReachedTier] = useState<string>("free");
 
   const { data: progress } = useQuery({
     queryKey: ["/api/progress"],
@@ -67,6 +70,17 @@ export default function Gifts() {
     queryKey: ["/api/gifts/sent"],
   });
 
+  const { data: subscriptionData } = useQuery<{
+    tier: string;
+    tierName: string;
+    dailyGiftLimit: number;
+    usage: {
+      remainingGifts: number;
+    };
+  }>({
+    queryKey: ["/api/subscription"],
+  });
+
   const currentBalance = progress?.ppBalance || 0;
   const giftsReceived = giftsReceivedData?.gifts || [];
   const giftsSent = giftsSentData?.gifts || [];
@@ -74,6 +88,11 @@ export default function Gifts() {
   const handleSendGift = (giftType: GiftType) => {
     setSelectedGiftType(giftType);
     setModalOpen(true);
+  };
+
+  const handleLimitReached = (tier: string) => {
+    setLimitReachedTier(tier);
+    setShowUpgradePrompt(true);
   };
 
   return (
@@ -98,6 +117,15 @@ export default function Gifts() {
               Your Balance: <span className="text-primary font-bold">{currentBalance} PP</span>
             </span>
           </div>
+          {subscriptionData && (
+            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="text-gift-limit">
+              <span>
+                {subscriptionData.dailyGiftLimit === -1
+                  ? `Unlimited gifts (${subscriptionData.tierName})`
+                  : `${subscriptionData.usage.remainingGifts}/${subscriptionData.dailyGiftLimit} gifts remaining today (${subscriptionData.tierName})`}
+              </span>
+            </div>
+          )}
         </motion.div>
 
         <motion.div
@@ -299,6 +327,15 @@ export default function Gifts() {
         onOpenChange={setModalOpen}
         selectedGiftType={selectedGiftType}
         currentBalance={currentBalance}
+        onLimitReached={handleLimitReached}
+      />
+      
+      <UpgradePrompt
+        open={showUpgradePrompt}
+        onOpenChange={setShowUpgradePrompt}
+        limitType="gift"
+        currentTier={limitReachedTier}
+        limit={subscriptionData?.dailyGiftLimit || 1}
       />
     </div>
   );

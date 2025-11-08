@@ -1,8 +1,10 @@
 import { useState, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
 import ChallengeCard from "@/components/ChallengeCard";
 import EnhancedVoiceRecorder, {
   type RecordingResult,
@@ -12,6 +14,7 @@ import StreakCounter from "@/components/StreakCounter";
 import MirrorBackground from "@/components/MirrorBackground";
 import MoodWheel from "@/components/MoodWheel";
 import ActiveBoosts from "@/components/ActiveBoosts";
+import UpgradePrompt from "@/components/UpgradePrompt";
 import { Sparkles, BookOpen, MessageCircle, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -77,7 +80,13 @@ export default function Home() {
   const [isRecording, setIsRecording] = useState(false);
   const [boostActive, setBoostActive] = useState(false);
   const [boostInfo, setBoostInfo] = useState<{ multiplier: number; sessionsRemaining: number } | null>(null);
+  const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
+  const [limitReachedTier, setLimitReachedTier] = useState<string>("free");
   const { toast } = useToast();
+  
+  const { data: subscriptionData } = useQuery({
+    queryKey: ["/api/subscription"],
+  });
 
   useEffect(() => {
     loadProgress();
@@ -215,13 +224,23 @@ export default function Home() {
       }
     } catch (error: any) {
       console.error("Analysis error:", error);
-      toast({
-        title: "Error",
-        description:
-          error.message || "Failed to analyze your response. Please try again.",
-        variant: "destructive",
-      });
-      setPracticeState("responding");
+      
+      // Check if it's a practice limit error
+      if (error.message && error.message.includes("limit reached")) {
+        const tierMatch = error.message.match(/currentTier:\s*(\w+)/);
+        const currentTier = tierMatch ? tierMatch[1] : "free";
+        setLimitReachedTier(currentTier);
+        setShowUpgradePrompt(true);
+        setPracticeState("idle");
+      } else {
+        toast({
+          title: "Error",
+          description:
+            error.message || "Failed to analyze your response. Please try again.",
+          variant: "destructive",
+        });
+        setPracticeState("responding");
+      }
     }
   };
 
@@ -385,6 +404,17 @@ export default function Home() {
                 autoPlayVoice={mode === "avatar"}
                 enableAvatar={mode === "avatar"}
               />
+              
+              {subscriptionData && (
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="text-practice-limit">
+                  <span>
+                    {subscriptionData.dailyPracticeLimit === -1
+                      ? `Unlimited practice (${subscriptionData.tierName})`
+                      : `${subscriptionData.usage.remainingPractices}/${subscriptionData.dailyPracticeLimit} sessions remaining today (${subscriptionData.tierName})`}
+                  </span>
+                </div>
+              )}
+              
               <Button
                 onClick={handleStartPractice}
                 className="w-full"
@@ -468,6 +498,14 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
+      
+      <UpgradePrompt
+        open={showUpgradePrompt}
+        onOpenChange={setShowUpgradePrompt}
+        limitType="practice"
+        currentTier={limitReachedTier}
+        limit={subscriptionData?.dailyPracticeLimit || 3}
+      />
     </div>
   );
 }

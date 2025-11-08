@@ -1,6 +1,6 @@
 import { Switch, Route, Link, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
@@ -8,8 +8,10 @@ import Home from "@/pages/Home";
 import Progress from "@/pages/Progress";
 import BestMoments from "@/pages/BestMoments";
 import Gifts from "@/pages/Gifts";
+import Subscription from "@/pages/Subscription";
 import { Button } from "@/components/ui/button";
-import { Home as HomeIcon, TrendingUp, Award, Gift } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Home as HomeIcon, TrendingUp, Award, Gift, Crown } from "lucide-react";
 import { useEffect } from "react";
 
 function Router() {
@@ -19,6 +21,7 @@ function Router() {
       <Route path="/progress" component={Progress} />
       <Route path="/best-moments" component={BestMoments} />
       <Route path="/gifts" component={Gifts} />
+      <Route path="/subscription" component={Subscription} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -26,53 +29,89 @@ function Router() {
 
 function Navigation() {
   const [location] = useLocation();
+  const { data: subscriptionData } = useQuery({
+    queryKey: ["/api/subscription"],
+  });
+
+  const tierBadgeColors = {
+    free: "bg-muted text-muted-foreground",
+    peace_plus: "bg-blue-500 text-white",
+    pro_mind: "bg-purple-500 text-white",
+  };
+
+  const tierNames = {
+    free: "Free",
+    peace_plus: "Peace+",
+    pro_mind: "Pro Mind",
+  };
+
+  const currentTier = subscriptionData?.tier || "free";
 
   return (
     <nav className="border-b border-border bg-card">
       <div className="max-w-6xl mx-auto px-4">
-        <div className="flex items-center justify-center gap-2 h-14">
-          <Link href="/">
+        <div className="flex items-center justify-between gap-2 h-14">
+          <div className="flex items-center gap-2">
+            <Link href="/">
+              <Button
+                variant={location === "/" ? "secondary" : "ghost"}
+                size="sm"
+                className="gap-2"
+                data-testid="link-home"
+              >
+                <HomeIcon className="w-4 h-4" />
+                Practice
+              </Button>
+            </Link>
+            <Link href="/progress">
+              <Button
+                variant={location === "/progress" ? "secondary" : "ghost"}
+                size="sm"
+                className="gap-2"
+                data-testid="link-progress"
+              >
+                <TrendingUp className="w-4 h-4" />
+                Progress
+              </Button>
+            </Link>
+            <Link href="/gifts">
+              <Button
+                variant={location === "/gifts" ? "secondary" : "ghost"}
+                size="sm"
+                className="gap-2"
+                data-testid="link-gifts"
+              >
+                <Gift className="w-4 h-4" />
+                Gifts
+              </Button>
+            </Link>
+            <Link href="/best-moments">
+              <Button
+                variant={location === "/best-moments" ? "secondary" : "ghost"}
+                size="sm"
+                className="gap-2"
+                data-testid="link-best-moments"
+              >
+                <Award className="w-4 h-4" />
+                Best Moments
+              </Button>
+            </Link>
+          </div>
+          
+          <Link href="/subscription">
             <Button
-              variant={location === "/" ? "secondary" : "ghost"}
+              variant={location === "/subscription" ? "secondary" : "ghost"}
               size="sm"
               className="gap-2"
-              data-testid="link-home"
+              data-testid="link-subscription"
             >
-              <HomeIcon className="w-4 h-4" />
-              Practice
-            </Button>
-          </Link>
-          <Link href="/progress">
-            <Button
-              variant={location === "/progress" ? "secondary" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="link-progress"
-            >
-              <TrendingUp className="w-4 h-4" />
-              Progress
-            </Button>
-          </Link>
-          <Link href="/gifts">
-            <Button
-              variant={location === "/gifts" ? "secondary" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="link-gifts"
-            >
-              <Gift className="w-4 h-4" />
-              Gifts
-            </Button>
-          </Link>
-          <Link href="/best-moments">
-            <Button
-              variant={location === "/best-moments" ? "secondary" : "ghost"}
-              size="sm"
-              className="gap-2"
-              data-testid="link-best-moments"
-            >
-              <Award className="w-4 h-4" />
-              Best Moments
+              <Crown className="w-4 h-4" />
+              <Badge 
+                className={tierBadgeColors[currentTier as keyof typeof tierBadgeColors]}
+                data-testid="badge-current-tier"
+              >
+                {tierNames[currentTier as keyof typeof tierNames]}
+              </Badge>
             </Button>
           </Link>
         </div>

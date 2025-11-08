@@ -55,6 +55,7 @@ interface GiftModalProps {
   onOpenChange: (open: boolean) => void;
   selectedGiftType?: keyof typeof GIFT_TYPES;
   currentBalance: number;
+  onLimitReached?: (tier: string) => void;
 }
 
 export default function GiftModal({
@@ -62,6 +63,7 @@ export default function GiftModal({
   onOpenChange,
   selectedGiftType,
   currentBalance,
+  onLimitReached,
 }: GiftModalProps) {
   const [recipientUsername, setRecipientUsername] = useState("");
   const [personalMessage, setPersonalMessage] = useState("");
@@ -113,6 +115,18 @@ export default function GiftModal({
 
       if (!response.ok) {
         const error = await response.json();
+        
+        // Check if this is a gift limit error (403)
+        if (response.status === 403 && error.upgradeRequired && error.currentTier) {
+          onOpenChange(false);
+          setRecipientUsername("");
+          setPersonalMessage("");
+          if (onLimitReached) {
+            onLimitReached(error.currentTier);
+          }
+          return;
+        }
+        
         throw new Error(error.error || "Failed to send gift");
       }
 
@@ -123,6 +137,7 @@ export default function GiftModal({
 
       await queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/gifts/sent"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/subscription"] });
 
       onOpenChange(false);
       setRecipientUsername("");

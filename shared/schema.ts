@@ -197,6 +197,10 @@ export const userProgress = pgTable("user_progress", {
     growthBoost: { active: false, sessionsRemaining: 0 },
     reflectionGem: { active: false, expiresAt: null },
   }),
+  dailyPracticeCount: integer("daily_practice_count").default(0).notNull(),
+  lastPracticeReset: timestamp("last_practice_reset"),
+  dailyGiftsSent: integer("daily_gifts_sent").default(0).notNull(),
+  lastGiftReset: timestamp("last_gift_reset"),
 });
 
 export const vocalMetrics = pgTable(
