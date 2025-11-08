@@ -11,28 +11,50 @@ export default function MirrorBackground() {
         transition={{ duration: 1.5, ease: "easeOut" }}
       >
         <div
-          className="relative w-[600px] h-[800px] md:w-[700px] md:h-[900px]"
+          className="relative w-[900px] h-[1100px] md:w-[1000px] md:h-[1200px]"
           style={{
             animation: "mirror-pulse 8s ease-in-out infinite",
           }}
         >
-          {/* Outer glow */}
+          {/* Outer glow - extended gradient */}
           <div
             className="absolute inset-0 rounded-[50%]"
             style={{
-              background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow-secondary)) 40%, transparent 70%)`,
+              background: `radial-gradient(ellipse at center, 
+                hsl(var(--mirror-glow)) 0%, 
+                hsl(var(--mirror-glow)) 15%,
+                hsl(var(--mirror-glow-secondary)) 35%, 
+                hsl(var(--mirror-glow-secondary)) 50%,
+                transparent 85%)`,
               animation: "mirror-glow 6s ease-in-out infinite",
-              opacity: 0.6,
+              opacity: 0.8,
             }}
           />
           
-          {/* Main mirror surface */}
+          {/* Main mirror surface - less blur, more visible */}
           <div
             className="absolute inset-0 rounded-[50%]"
             style={{
-              background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow-secondary)) 30%, transparent 60%)`,
-              filter: "blur(60px)",
-              opacity: 0.5,
+              background: `radial-gradient(ellipse at center, 
+                hsl(var(--mirror-glow)) 0%, 
+                hsl(var(--mirror-glow)) 20%,
+                hsl(var(--mirror-glow-secondary)) 40%, 
+                transparent 75%)`,
+              filter: "blur(40px)",
+              opacity: 0.7,
+            }}
+          />
+          
+          {/* Solid center core - most visible */}
+          <div
+            className="absolute inset-0 rounded-[50%]"
+            style={{
+              background: `radial-gradient(ellipse at center, 
+                hsl(var(--mirror-glow)) 0%, 
+                hsl(var(--mirror-glow)) 10%,
+                transparent 40%)`,
+              filter: "blur(20px)",
+              opacity: 0.9,
             }}
           />
           
@@ -40,12 +62,12 @@ export default function MirrorBackground() {
           <motion.div
             className="absolute top-[20%] left-[30%] w-[40%] h-[30%] rounded-[50%]"
             style={{
-              background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, transparent 60%)`,
-              filter: "blur(40px)",
+              background: `radial-gradient(ellipse at center, hsl(var(--mirror-glow)) 0%, transparent 70%)`,
+              filter: "blur(30px)",
             }}
             animate={{
               scale: [1, 1.1, 1],
-              opacity: [0.5, 0.7, 0.5],
+              opacity: [0.6, 0.8, 0.6],
             }}
             transition={{
               duration: 4,
@@ -56,13 +78,13 @@ export default function MirrorBackground() {
         </div>
       </motion.div>
 
-      {/* Ambient particles */}
+      {/* Ambient particles - larger and more visible */}
       <motion.div
-        className="absolute top-[25%] left-[20%] w-32 h-32 rounded-full"
+        className="absolute top-[20%] left-[15%] w-48 h-48 rounded-full"
         style={{
-          background: `radial-gradient(circle, hsl(var(--mirror-glow)) 0%, transparent 70%)`,
-          filter: "blur(30px)",
-          opacity: 0.4,
+          background: `radial-gradient(circle, hsl(var(--mirror-glow)) 0%, hsl(var(--mirror-glow)) 30%, transparent 80%)`,
+          filter: "blur(40px)",
+          opacity: 0.6,
         }}
         animate={{
           y: [0, -20, 0],
@@ -77,11 +99,11 @@ export default function MirrorBackground() {
       />
       
       <motion.div
-        className="absolute bottom-[30%] right-[15%] w-40 h-40 rounded-full"
+        className="absolute bottom-[25%] right-[12%] w-56 h-56 rounded-full"
         style={{
-          background: `radial-gradient(circle, hsl(var(--mirror-glow-secondary)) 0%, transparent 70%)`,
-          filter: "blur(35px)",
-          opacity: 0.4,
+          background: `radial-gradient(circle, hsl(var(--mirror-glow-secondary)) 0%, hsl(var(--mirror-glow-secondary)) 30%, transparent 80%)`,
+          filter: "blur(45px)",
+          opacity: 0.6,
         }}
         animate={{
           y: [0, 20, 0],
