@@ -10,6 +10,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
   const REQ_ANALYZE = z.object({
     text: z.string().trim().min(1).max(1000),
+    prompt: z.string().trim().min(1).max(500),
     vocalMetrics: z.object({
       avgPitch: z.number().min(0).max(500).optional(),
       avgVolume: z.number().min(-60).max(0).optional(),
@@ -31,17 +32,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
         return res.status(400).json({ error: "Invalid request", details: parsed.error.errors });
       }
       const text = parsed.data.text.trim();
+      const prompt = parsed.data.prompt.trim();
 
-      // Pass vocal metrics to tone analysis if available
-      const result = await analyzeTone(text, parsed.data.vocalMetrics);
+      // Pass prompt and vocal metrics to tone analysis for context-aware feedback
+      const result = await analyzeTone(text, prompt, parsed.data.vocalMetrics);
 
       // Validate DB payload right before insert
       const sessionInsert = insertSessionSchema.parse({
         userId,
+        prompt,
         text,
         tone: result.tone,
         score: result.score,
         tips: result.tips,
+        exampleResponses: result.exampleResponses,
       });
       const session = await storage.createSession(sessionInsert);
 

@@ -68,7 +68,8 @@ export interface VocalMetricsPayload {
 }
 
 export async function analyzeText(
-  text: string, 
+  text: string,
+  prompt: string,
   vocalMetrics?: VocalMetricsPayload
 ): Promise<ToneAnalysisResponse> {
   const response = await fetch(`${API_BASE}/api/analyze`, {
@@ -76,7 +77,7 @@ export async function analyzeText(
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ text, vocalMetrics }),
+    body: JSON.stringify({ text, prompt, vocalMetrics }),
   });
 
   if (!response.ok) {

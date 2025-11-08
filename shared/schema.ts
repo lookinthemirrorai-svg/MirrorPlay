@@ -12,10 +12,12 @@ export const users = pgTable("users", {
 export const sessions = pgTable("sessions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   userId: varchar("user_id"),
+  prompt: text("prompt"),
   text: text("text").notNull(),
   tone: text("tone").notNull(),
   score: integer("score").notNull(),
   tips: text("tips").array(),
+  exampleResponses: text("example_responses").array().default([]),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

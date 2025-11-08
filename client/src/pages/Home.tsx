@@ -25,6 +25,7 @@ export default function Home() {
     score: number; 
     tips: string[]; 
     explanation: string;
+    exampleResponses?: string[];
     vocalMetrics?: {
       avgPitch: number;
       avgVolume: number;
@@ -91,8 +92,8 @@ export default function Home() {
     
     try {
       // Send vocal metrics to backend for persistence
-      console.log('[Home] Sending to backend:', { vocalMetrics: result.vocalMetrics });
-      const response = await analyzeText(result.transcript.trim(), result.vocalMetrics);
+      console.log('[Home] Sending to backend:', { vocalMetrics: result.vocalMetrics, prompt: currentPrompt });
+      const response = await analyzeText(result.transcript.trim(), currentPrompt, result.vocalMetrics);
       console.log('[Home] Backend response:', { vocalMetrics: response.vocalMetrics });
       
       // Combine text analysis with vocal metrics
@@ -279,6 +280,7 @@ export default function Home() {
                 tone={results.tone}
                 score={results.score}
                 tips={results.tips}
+                exampleResponses={results.exampleResponses}
                 vocalMetrics={results.vocalMetrics}
                 onRetry={handleRetry}
                 onContinue={handleContinue}

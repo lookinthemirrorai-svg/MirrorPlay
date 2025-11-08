@@ -2,7 +2,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
-import { RefreshCw, TrendingUp, Check, Activity, Shield, Target } from "lucide-react";
+import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle } from "lucide-react";
 import { motion } from "framer-motion";
 import { analyzeVocalMetrics, type VocalMetrics } from "@/lib/vocalCoach";
 
@@ -10,12 +10,13 @@ interface ResultsCardProps {
   tone: string;
   score: number;
   tips: string[];
+  exampleResponses?: string[];
   vocalMetrics?: VocalMetrics;
   onRetry?: () => void;
   onContinue?: () => void;
 }
 
-export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
+export default function ResultsCard({ tone, score, tips, exampleResponses, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
   // Use the vocal coach to generate comprehensive feedback
   const vocalCoaching = vocalMetrics ? analyzeVocalMetrics(vocalMetrics, tone) : null;
   
@@ -42,6 +43,30 @@ export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, 
         <CardContent className="space-y-6">
           <ProgressMeter score={score} label={tone} />
           
+          {exampleResponses && exampleResponses.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-sm font-medium flex items-center gap-2">
+                <MessageCircle className="w-4 h-4" />
+                Ways You Could Respond
+              </h4>
+              <ul className="space-y-2">
+                {exampleResponses.map((example, index) => (
+                  <motion.li
+                    key={index}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: index * 0.1 }}
+                    className="flex items-start gap-2 text-sm text-muted-foreground"
+                    data-testid={`example-response-${index}`}
+                  >
+                    <MessageCircle className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
+                    <span className="italic">"{example}"</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          )}
+
           <div className="space-y-3">
             <h4 className="text-sm font-medium flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
@@ -95,38 +120,6 @@ export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, 
                 </motion.p>
               )}
             </div>
-          )}
-
-          {vocalCoaching && (
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="p-4 rounded-lg bg-primary/5 border border-primary/20"
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Target className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium">Ideal Targets for {tone}</span>
-              </div>
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <span className="text-muted-foreground">Pitch:</span>
-                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.pitchRange}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Volume:</span>
-                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.volumeRange}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Pace:</span>
-                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.speakingRate}</span>
-                </div>
-                <div>
-                  <span className="text-muted-foreground">Variance:</span>
-                  <span className="ml-1 font-medium">{vocalCoaching.idealTargets.pitchVariance}</span>
-                </div>
-              </div>
-            </motion.div>
           )}
 
           {vocalMetrics?.confidenceScore !== undefined && (

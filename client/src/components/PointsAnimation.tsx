@@ -61,7 +61,7 @@ export default function PointsAnimation({ newPoints, onComplete, targetRef }: Po
         animate={{
           x: [startPos.x, midX + curveOffset, targetPos.x],
           y: [startPos.y, midY - curveOffset, targetPos.y],
-          scale: [0.5, 1.2, 1.5],
+          scale: [0.5, 1.2, 0.3],
           opacity: [0, 1, 1],
         }}
         exit={{
@@ -69,13 +69,13 @@ export default function PointsAnimation({ newPoints, onComplete, targetRef }: Po
           opacity: 0,
         }}
         transition={{
-          duration: 0.8,
+          duration: 0.6,
           ease: [0.34, 1.56, 0.64, 1],
           times: [0, 0.5, 1],
         }}
         onAnimationComplete={() => {
           setShowParticles(true);
-          setTimeout(onComplete, 600);
+          setTimeout(onComplete, 400);
         }}
         className="fixed pointer-events-none z-50"
         style={{

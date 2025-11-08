@@ -167,20 +167,18 @@ function analyzePitch(
   const isDefensiveOrTense = tone === 'defensive' || tone === 'tense';
   
   if (avgPitch > max) {
-    const diff = Math.round(avgPitch - max);
     if (isDefensiveOrTense) {
-      return `Your pitch averaged ${Math.round(avgPitch)}Hz, which is elevated. For ${tone} situations, try lowering to ${min}-${max}Hz to sound more composed and grounded.`;
+      return `Your pitch was elevated. For ${tone} situations, try speaking in a lower, more grounded register to sound more composed.`;
     }
-    return `Your pitch averaged ${Math.round(avgPitch)}Hz. Try lowering to ${min}-${max}Hz for ${description}.`;
+    return `Your pitch was elevated. Try speaking in a lower register for ${description}.`;
   }
   
   if (avgPitch < min) {
-    const diff = Math.round(min - avgPitch);
-    return `Your pitch averaged ${Math.round(avgPitch)}Hz. Consider raising it slightly to ${min}-${max}Hz for better clarity and engagement.`;
+    return `Your pitch was a bit low. Consider raising it slightly for better clarity and engagement.`;
   }
   
   // Within range
-  return `Excellent pitch control at ${Math.round(avgPitch)}Hz - right in the ideal ${min}-${max}Hz range for ${tone || 'clear communication'}.`;
+  return `Excellent pitch control - your tone is well-suited for ${tone || 'clear communication'}.`;
 }
 
 function analyzeVolume(
@@ -202,25 +200,25 @@ function analyzeVolume(
     const range = maxVolume - minVolume;
     if (range > 15) {
       if (isDefensiveOrTense) {
-        return `Your volume varied significantly (${Math.round(minVolume)}dB to ${Math.round(maxVolume)}dB, range of ${Math.round(range)}dB). Maintain steadier volume around ${min} to ${max}dB to project calmness and control.`;
+        return `Your volume varied significantly. Maintain a steadier volume to project calmness and control.`;
       }
-      return `Your volume fluctuated widely (${Math.round(minVolume)}dB to ${Math.round(maxVolume)}dB). Try maintaining more consistent volume around ${min} to ${max}dB for composure.`;
+      return `Your volume fluctuated widely. Try maintaining more consistent volume for better composure.`;
     }
   }
   
   if (avgVolume > max) {
     if (isDefensiveOrTense) {
-      return `Your volume averaged ${Math.round(avgVolume)}dB, which is quite loud. Lower it to ${min} to ${max}dB to avoid sounding confrontational or stressed.`;
+      return `Your volume was quite loud. Lower it a bit to avoid sounding confrontational or stressed.`;
     }
-    return `Speaking loudly at ${Math.round(avgVolume)}dB. Reduce to ${min} to ${max}dB for ${description}.`;
+    return `You're speaking a bit loudly. Reduce your volume for ${description}.`;
   }
   
   if (avgVolume < min) {
-    return `Your volume averaged ${Math.round(avgVolume)}dB, which is soft. Speak up to ${min} to ${max}dB for better presence and impact.`;
+    return `Your volume was soft. Speak up a bit for better presence and impact.`;
   }
   
   // Within range
-  return `Great volume control at ${Math.round(avgVolume)}dB - maintain this ${description}.`;
+  return `Great volume control - maintain this ${description}.`;
 }
 
 function analyzeSpeakingRate(
@@ -238,23 +236,21 @@ function analyzeSpeakingRate(
   const isDefensiveOrTense = tone === 'defensive' || tone === 'tense';
   
   if (speakingRate > max) {
-    const diff = Math.round(speakingRate - max);
     if (isDefensiveOrTense) {
-      return `Speaking at ${Math.round(speakingRate)} WPM is quite fast and may signal nervousness. Slow down to ${min}-${max} WPM to sound more measured and in control.`;
+      return `You're speaking quite fast, which may signal nervousness. Slow down your pace to sound more measured and in control.`;
     }
-    return `Speaking at ${Math.round(speakingRate)} WPM is faster than ideal. Slow to ${min}-${max} WPM for ${description}.`;
+    return `You're speaking faster than ideal. Slow down your pace for ${description}.`;
   }
   
   if (speakingRate < min) {
-    const diff = Math.round(min - speakingRate);
     if (speakingRate < 100) {
-      return `Speaking at ${Math.round(speakingRate)} WPM is quite slow, which may suggest hesitation. Speed up to ${min}-${max} WPM for more confident delivery.`;
+      return `You're speaking quite slowly, which may suggest hesitation. Pick up the pace for more confident delivery.`;
     }
-    return `Speaking at ${Math.round(speakingRate)} WPM. Consider increasing to ${min}-${max} WPM for better energy.`;
+    return `Your pace is a bit slow. Consider speaking faster for better energy.`;
   }
   
   // Within range
-  return `Perfect speaking pace at ${Math.round(speakingRate)} WPM - ideal ${description}.`;
+  return `Perfect speaking pace - ideal ${description}.`;
 }
 
 function analyzeVariance(
@@ -269,22 +265,21 @@ function analyzeVariance(
   }
   
   const { min, max, description } = targets.variance;
-  const roundedVariance = Math.round(pitchVariance);
   
   if (pitchVariance < min) {
-    return `Low pitch variance (${roundedVariance}Hz) suggests monotone delivery. Add more vocal variety (${min}-${max}Hz variance) to sound more engaging.`;
+    return `Your voice sounds a bit monotone. Add more vocal variety to sound more engaging.`;
   }
   
   if (pitchVariance > max) {
     const isDefensiveOrTense = tone === 'defensive' || tone === 'tense';
     if (isDefensiveOrTense) {
-      return `High pitch variance (${roundedVariance}Hz) may signal emotional volatility. Aim for ${min}-${max}Hz variance for more controlled, composed delivery.`;
+      return `Your pitch varied quite a bit, which may signal emotional volatility. Aim for more controlled, composed delivery.`;
     }
-    return `Very expressive pitch variance (${roundedVariance}Hz). While expressiveness is good, aim for ${min}-${max}Hz for ${description}.`;
+    return `Your voice is very expressive. While expressiveness is good, aim for ${description}.`;
   }
   
   // Within range
-  return `Excellent pitch variance (${roundedVariance}Hz) - shows ${description}.`;
+  return `Excellent pitch variance - shows ${description}.`;
 }
 
 function generateOverallAssessment(
