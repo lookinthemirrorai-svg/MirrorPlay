@@ -6,9 +6,13 @@ interface ProgressMeterProps {
   className?: string;
 }
 
-export default function ProgressMeter({ score, label, className = "" }: ProgressMeterProps) {
+export default function ProgressMeter({
+  score,
+  label,
+  className = "",
+}: ProgressMeterProps) {
   const percentage = Math.max(0, Math.min(100, score));
-  
+
   const getToneColor = (tone: string) => {
     const toneColors: Record<string, string> = {
       calm: "bg-emerald-400",

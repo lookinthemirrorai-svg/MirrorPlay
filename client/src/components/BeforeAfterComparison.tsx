@@ -28,9 +28,9 @@ export default function BeforeAfterComparison({
 
   const currentTips = new Set(currentSession.tips);
   const previousTips = previousSession.tips || [];
-  
+
   const improvedTips = currentSession.tips.filter(
-    (tip) => !previousTips.includes(tip)
+    (tip) => !previousTips.includes(tip),
   );
 
   return (
@@ -113,8 +113,8 @@ export default function BeforeAfterComparison({
                     scoreDiff > 0
                       ? "text-green-500"
                       : scoreDiff < 0
-                      ? "text-red-500"
-                      : "text-muted-foreground"
+                        ? "text-red-500"
+                        : "text-muted-foreground"
                   }`}
                 />
               </motion.div>
@@ -145,8 +145,8 @@ export default function BeforeAfterComparison({
                       scoreDiff > 0
                         ? "text-green-500"
                         : scoreDiff < 0
-                        ? "text-red-500"
-                        : ""
+                          ? "text-red-500"
+                          : ""
                     }`}
                     data-testid="current-session-score"
                   >
@@ -184,7 +184,11 @@ export default function BeforeAfterComparison({
                           ) : (
                             <Check className="w-3 h-3 text-muted-foreground mt-0.5 flex-shrink-0" />
                           )}
-                          <span className={isNew ? "text-green-500 font-medium" : ""}>
+                          <span
+                            className={
+                              isNew ? "text-green-500 font-medium" : ""
+                            }
+                          >
                             {tip}
                             {isNew && (
                               <span className="ml-1 text-xs text-green-500/70">
@@ -213,8 +217,8 @@ export default function BeforeAfterComparison({
               </p>
               <p className="text-xs text-muted-foreground">
                 You received {improvedTips.length} new{" "}
-                {improvedTips.length === 1 ? "tip" : "tips"} this session, showing
-                areas of growth!
+                {improvedTips.length === 1 ? "tip" : "tips"} this session,
+                showing areas of growth!
               </p>
             </motion.div>
           )}

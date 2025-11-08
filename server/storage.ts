@@ -1,5 +1,5 @@
-import { 
-  type User, 
+import {
+  type User,
   type InsertUser,
   type Session,
   type InsertSession,
@@ -48,7 +48,7 @@ export interface IStorage {
   getUser(id: string): Promise<User | undefined>;
   getUserByUsername(username: string): Promise<User | undefined>;
   createUser(user: InsertUser): Promise<User>;
-  
+
   // Session methods
   createSession(session: InsertSession): Promise<Session>;
   getSessions(userId?: string, limit?: number): Promise<Session[]>;
@@ -56,26 +56,35 @@ export interface IStorage {
   getBestSessions(userId: string, limit?: number): Promise<Session[]>;
   getFavoriteSessions(userId: string, limit?: number): Promise<Session[]>;
   toggleFavorite(sessionId: string): Promise<Session>;
-  getSessionsByTone(userId: string, tone: string, limit?: number): Promise<Session[]>;
-  
+  getSessionsByTone(
+    userId: string,
+    tone: string,
+    limit?: number,
+  ): Promise<Session[]>;
+
   // User progress methods
   getUserProgress(userId: string): Promise<UserProgress | undefined>;
-  updateUserProgress(userId: string, progress: Partial<UserProgress>): Promise<UserProgress>;
+  updateUserProgress(
+    userId: string,
+    progress: Partial<UserProgress>,
+  ): Promise<UserProgress>;
   createUserProgress(progress: InsertUserProgress): Promise<UserProgress>;
-  
+
   // Vocal metrics methods
   createVocalMetrics(metrics: InsertVocalMetrics): Promise<VocalMetrics>;
-  getVocalMetricsBySession(sessionId: string): Promise<VocalMetrics | undefined>;
-  
+  getVocalMetricsBySession(
+    sessionId: string,
+  ): Promise<VocalMetrics | undefined>;
+
   // Wallet methods
   getWallet(userId: string): Promise<Wallet | undefined>;
   createWallet(userId: string): Promise<Wallet>;
   updateWallet(userId: string, balance: number): Promise<Wallet>;
-  
+
   // Ledger methods
   createLedger(entry: InsertLedger): Promise<Ledger>;
   getLedgerHistory(userId: string, limit?: number): Promise<Ledger[]>;
-  
+
   // Streak methods
   getStreak(userId: string): Promise<Streak | undefined>;
   updateStreak(userId: string, updates: Partial<InsertStreak>): Promise<Streak>;
@@ -86,33 +95,36 @@ export interface IStorage {
     isNewStreak: boolean;
     milestone: number | null;
   }>;
-  
+
   // Challenge methods
   createChallenge(challenge: InsertChallenge): Promise<Challenge>;
   getChallenge(id: string): Promise<Challenge | undefined>;
   getChallenges(limit?: number): Promise<Challenge[]>;
-  
+
   // Submission methods
   createSubmission(submission: InsertSubmission): Promise<Submission>;
   getSubmissions(userId: string, limit?: number): Promise<Submission[]>;
-  
+
   // Gift methods
   createGift(gift: InsertGift): Promise<Gift>;
   getGiftsSent(userId: string): Promise<Gift[]>;
   getGiftsReceived(userId: string): Promise<Gift[]>;
-  
+
   // Circle methods
   createCircle(circle: InsertCircle): Promise<Circle>;
   getCircle(id: string): Promise<Circle | undefined>;
   getUserCircles(userId: string): Promise<Circle[]>;
-  
+
   // CircleMember methods
   addCircleMember(circleId: string, userId: string): Promise<CircleMember>;
   getCircleMembers(circleId: string): Promise<CircleMember[]>;
-  
+
   // Subscription methods
   getSubscription(userId: string): Promise<Subscription | undefined>;
-  updateSubscription(userId: string, updates: Partial<InsertSubscription>): Promise<Subscription>;
+  updateSubscription(
+    userId: string,
+    updates: Partial<InsertSubscription>,
+  ): Promise<Subscription>;
 }
 
 // Database storage implementation using PostgreSQL
@@ -123,7 +135,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, username));
     return user || undefined;
   }
 
@@ -133,7 +148,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createSession(insertSession: InsertSession): Promise<Session> {
-    const [session] = await db.insert(sessions).values(insertSession).returning();
+    const [session] = await db
+      .insert(sessions)
+      .values(insertSession)
+      .returning();
     return session;
   }
 
@@ -146,7 +164,7 @@ export class DatabaseStorage implements IStorage {
         .orderBy(desc(sessions.createdAt))
         .limit(limit);
     }
-    
+
     return await db
       .select()
       .from(sessions)
@@ -155,7 +173,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getSessionById(id: string): Promise<Session | undefined> {
-    const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
+    const [session] = await db
+      .select()
+      .from(sessions)
+      .where(eq(sessions.id, id));
     return session || undefined;
   }
 
@@ -168,7 +189,10 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
   }
 
-  async getFavoriteSessions(userId: string, limit: number = 20): Promise<Session[]> {
+  async getFavoriteSessions(
+    userId: string,
+    limit: number = 20,
+  ): Promise<Session[]> {
     return await db
       .select()
       .from(sessions)
@@ -192,7 +216,11 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  async getSessionsByTone(userId: string, tone: string, limit: number = 10): Promise<Session[]> {
+  async getSessionsByTone(
+    userId: string,
+    tone: string,
+    limit: number = 10,
+  ): Promise<Session[]> {
     return await db
       .select()
       .from(sessions)
@@ -209,7 +237,9 @@ export class DatabaseStorage implements IStorage {
     return progress || undefined;
   }
 
-  async createUserProgress(insertProgress: InsertUserProgress): Promise<UserProgress> {
+  async createUserProgress(
+    insertProgress: InsertUserProgress,
+  ): Promise<UserProgress> {
     const [progress] = await db
       .insert(userProgressTable)
       .values(insertProgress)
@@ -217,25 +247,28 @@ export class DatabaseStorage implements IStorage {
     return progress;
   }
 
-  async updateUserProgress(userId: string, updates: Partial<UserProgress>): Promise<UserProgress> {
+  async updateUserProgress(
+    userId: string,
+    updates: Partial<UserProgress>,
+  ): Promise<UserProgress> {
     let progress = await this.getUserProgress(userId);
-    
+
     if (!progress) {
-      progress = await this.createUserProgress({ 
+      progress = await this.createUserProgress({
         userId,
         totalPractices: 0,
         totalPoints: 0,
         badges: [],
-        lastPracticeDate: null
+        lastPracticeDate: null,
       });
     }
-    
+
     const [updated] = await db
       .update(userProgressTable)
       .set(updates)
       .where(eq(userProgressTable.userId, userId))
       .returning();
-      
+
     return updated;
   }
 
@@ -247,7 +280,9 @@ export class DatabaseStorage implements IStorage {
     return vocalMetric;
   }
 
-  async getVocalMetricsBySession(sessionId: string): Promise<VocalMetrics | undefined> {
+  async getVocalMetricsBySession(
+    sessionId: string,
+  ): Promise<VocalMetrics | undefined> {
     const [metrics] = await db
       .select()
       .from(vocalMetricsTable)
@@ -257,28 +292,34 @@ export class DatabaseStorage implements IStorage {
 
   // Wallet methods
   async getWallet(userId: string): Promise<Wallet | undefined> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+    const [wallet] = await db
+      .select()
+      .from(wallets)
+      .where(eq(wallets.userId, userId));
     return wallet || undefined;
   }
 
   async createWallet(userId: string): Promise<Wallet> {
-    const [wallet] = await db.insert(wallets).values({ userId, balance: 0 }).returning();
+    const [wallet] = await db
+      .insert(wallets)
+      .values({ userId, balance: 0 })
+      .returning();
     return wallet;
   }
 
   async updateWallet(userId: string, balance: number): Promise<Wallet> {
     let wallet = await this.getWallet(userId);
-    
+
     if (!wallet) {
       wallet = await this.createWallet(userId);
     }
-    
+
     const [updated] = await db
       .update(wallets)
       .set({ balance })
       .where(eq(wallets.userId, userId))
       .returning();
-      
+
     return updated;
   }
 
@@ -288,7 +329,10 @@ export class DatabaseStorage implements IStorage {
     return ledger;
   }
 
-  async getLedgerHistory(userId: string, limit: number = 50): Promise<Ledger[]> {
+  async getLedgerHistory(
+    userId: string,
+    limit: number = 50,
+  ): Promise<Ledger[]> {
     return await db
       .select()
       .from(ledgers)
@@ -299,33 +343,42 @@ export class DatabaseStorage implements IStorage {
 
   // Streak methods
   async getStreak(userId: string): Promise<Streak | undefined> {
-    const [streak] = await db.select().from(streaks).where(eq(streaks.userId, userId));
+    const [streak] = await db
+      .select()
+      .from(streaks)
+      .where(eq(streaks.userId, userId));
     return streak || undefined;
   }
 
   async createStreak(userId: string): Promise<Streak> {
-    const [streak] = await db.insert(streaks).values({ 
-      userId, 
-      current: 0, 
-      best: 0,
-      lastCheckin: null
-    }).returning();
+    const [streak] = await db
+      .insert(streaks)
+      .values({
+        userId,
+        current: 0,
+        best: 0,
+        lastCheckin: null,
+      })
+      .returning();
     return streak;
   }
 
-  async updateStreak(userId: string, updates: Partial<InsertStreak>): Promise<Streak> {
+  async updateStreak(
+    userId: string,
+    updates: Partial<InsertStreak>,
+  ): Promise<Streak> {
     let streak = await this.getStreak(userId);
-    
+
     if (!streak) {
       streak = await this.createStreak(userId);
     }
-    
+
     const [updated] = await db
       .update(streaks)
       .set(updates)
       .where(eq(streaks.userId, userId))
       .returning();
-      
+
     return updated;
   }
 
@@ -336,27 +389,32 @@ export class DatabaseStorage implements IStorage {
     milestone: number | null;
   }> {
     let streak = await this.getStreak(userId);
-    
+
     if (!streak) {
       streak = await this.createStreak(userId);
     }
 
     const now = new Date();
-    const startOfToday = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const startOfToday = (d: Date) =>
+      new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
     const today = startOfToday(now);
-    
-    const lastCheckin = streak.lastCheckin ? startOfToday(new Date(streak.lastCheckin)) : null;
-    
+
+    const lastCheckin = streak.lastCheckin
+      ? startOfToday(new Date(streak.lastCheckin))
+      : null;
+
     let newCurrent: number;
     let isNewStreak = false;
     let milestone: number | null = null;
-    
+
     if (!lastCheckin) {
       newCurrent = 1;
       isNewStreak = true;
     } else {
-      const daysDiff = Math.floor((today.getTime() - lastCheckin.getTime()) / (1000 * 60 * 60 * 24));
-      
+      const daysDiff = Math.floor(
+        (today.getTime() - lastCheckin.getTime()) / (1000 * 60 * 60 * 24),
+      );
+
       if (daysDiff === 0) {
         newCurrent = streak.current || 1;
       } else if (daysDiff === 1) {
@@ -367,9 +425,9 @@ export class DatabaseStorage implements IStorage {
         isNewStreak = true;
       }
     }
-    
+
     const newBest = Math.max(newCurrent, streak.best || 0);
-    
+
     const milestones = [3, 7, 30, 100];
     if (isNewStreak) {
       for (const m of milestones) {
@@ -379,7 +437,7 @@ export class DatabaseStorage implements IStorage {
         }
       }
     }
-    
+
     await db
       .update(streaks)
       .set({
@@ -388,7 +446,7 @@ export class DatabaseStorage implements IStorage {
         lastCheckin: now,
       })
       .where(eq(streaks.userId, userId));
-    
+
     return {
       current: newCurrent,
       best: newBest,
@@ -404,7 +462,10 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getChallenge(id: string): Promise<Challenge | undefined> {
-    const [challenge] = await db.select().from(challenges).where(eq(challenges.id, id));
+    const [challenge] = await db
+      .select()
+      .from(challenges)
+      .where(eq(challenges.id, id));
     return challenge || undefined;
   }
 
@@ -418,11 +479,17 @@ export class DatabaseStorage implements IStorage {
 
   // Submission methods
   async createSubmission(submission: InsertSubmission): Promise<Submission> {
-    const [created] = await db.insert(submissions).values(submission).returning();
+    const [created] = await db
+      .insert(submissions)
+      .values(submission)
+      .returning();
     return created;
   }
 
-  async getSubmissions(userId: string, limit: number = 20): Promise<Submission[]> {
+  async getSubmissions(
+    userId: string,
+    limit: number = 20,
+  ): Promise<Submission[]> {
     return await db
       .select()
       .from(submissions)
@@ -470,13 +537,19 @@ export class DatabaseStorage implements IStorage {
       .from(circleMembers)
       .where(eq(circleMembers.userId, userId))
       .innerJoin(circles, eq(circleMembers.circleId, circles.id));
-    
-    return memberCircles.map(mc => mc.circle);
+
+    return memberCircles.map((mc) => mc.circle);
   }
 
   // CircleMember methods
-  async addCircleMember(circleId: string, userId: string): Promise<CircleMember> {
-    const [member] = await db.insert(circleMembers).values({ circleId, userId }).returning();
+  async addCircleMember(
+    circleId: string,
+    userId: string,
+  ): Promise<CircleMember> {
+    const [member] = await db
+      .insert(circleMembers)
+      .values({ circleId, userId })
+      .returning();
     return member;
   }
 
@@ -489,29 +562,38 @@ export class DatabaseStorage implements IStorage {
 
   // Subscription methods
   async getSubscription(userId: string): Promise<Subscription | undefined> {
-    const [subscription] = await db.select().from(subscriptions).where(eq(subscriptions.userId, userId));
+    const [subscription] = await db
+      .select()
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, userId));
     return subscription || undefined;
   }
 
-  async updateSubscription(userId: string, updates: Partial<InsertSubscription>): Promise<Subscription> {
+  async updateSubscription(
+    userId: string,
+    updates: Partial<InsertSubscription>,
+  ): Promise<Subscription> {
     const existing = await this.getSubscription(userId);
-    
+
     if (!existing) {
-      const [created] = await db.insert(subscriptions).values({ 
-        userId,
-        tier: updates.tier || 'free',
-        status: updates.status || 'inactive',
-        stripeSubId: updates.stripeSubId || null,
-      }).returning();
+      const [created] = await db
+        .insert(subscriptions)
+        .values({
+          userId,
+          tier: updates.tier || "free",
+          status: updates.status || "inactive",
+          stripeSubId: updates.stripeSubId || null,
+        })
+        .returning();
       return created;
     }
-    
+
     const [updated] = await db
       .update(subscriptions)
       .set({ ...updates, updatedAt: new Date() })
       .where(eq(subscriptions.userId, userId))
       .returning();
-      
+
     return updated;
   }
 }

@@ -4,29 +4,97 @@ import SessionHistory from "@/components/SessionHistory";
 import StreakCounter from "@/components/StreakCounter";
 import LevelDisplay from "@/components/LevelDisplay";
 import { motion } from "framer-motion";
-import { getUserProgress, getSessions, type UserProgress, type Session } from "@/lib/api";
+import {
+  getUserProgress,
+  getSessions,
+  type UserProgress,
+  type Session,
+} from "@/lib/api";
 
 // Achievement badges (earned through specific actions)
 const ACHIEVEMENT_BADGES = [
-  { id: 'first-steps', name: 'First Steps', description: 'Complete your first practice' },
-  { id: '3-day-streak', name: '3-Day Streak', description: 'Practice for 3 days in a row' },
-  { id: 'week-warrior', name: 'Week Warrior', description: 'Complete a 7-day streak' },
-  { id: 'month-master', name: 'Month Master', description: 'Complete a 30-day streak' },
-  { id: 'century-champion', name: 'Century Champion', description: 'Complete a 100-day streak' },
-  { id: 'perfect-score', name: 'Perfect Score', description: 'Score 95+ in any tone' },
-  { id: 'calm-master', name: 'Calm Master', description: 'Score 90+ in calm tone 5 times' },
-  { id: 'explorer', name: 'Explorer', description: 'Try all tone categories' },
+  {
+    id: "first-steps",
+    name: "First Steps",
+    description: "Complete your first practice",
+  },
+  {
+    id: "3-day-streak",
+    name: "3-Day Streak",
+    description: "Practice for 3 days in a row",
+  },
+  {
+    id: "week-warrior",
+    name: "Week Warrior",
+    description: "Complete a 7-day streak",
+  },
+  {
+    id: "month-master",
+    name: "Month Master",
+    description: "Complete a 30-day streak",
+  },
+  {
+    id: "century-champion",
+    name: "Century Champion",
+    description: "Complete a 100-day streak",
+  },
+  {
+    id: "perfect-score",
+    name: "Perfect Score",
+    description: "Score 95+ in any tone",
+  },
+  {
+    id: "calm-master",
+    name: "Calm Master",
+    description: "Score 90+ in calm tone 5 times",
+  },
+  { id: "explorer", name: "Explorer", description: "Try all tone categories" },
 ];
 
 // Level badges (earned by reaching specific levels)
 const LEVEL_BADGES = [
-  { id: 'beginner', name: 'Beginner', description: 'Started your peace journey', requiredLevel: 1 },
-  { id: 'balanced', name: 'Balanced', description: 'Achieved level 5 - Finding balance', requiredLevel: 5 },
-  { id: 'grounded', name: 'Grounded', description: 'Achieved level 10 - Deeply grounded', requiredLevel: 10 },
-  { id: 'empath', name: 'Empath', description: 'Achieved level 15 - Master of empathy', requiredLevel: 15 },
-  { id: 'zen-master', name: 'Zen Master', description: 'Achieved level 20 - True zen mastery', requiredLevel: 20 },
-  { id: 'peace-keeper', name: 'Peace Keeper', description: 'Achieved level 30 - Guardian of peace', requiredLevel: 30 },
-  { id: 'enlightened', name: 'Enlightened', description: 'Achieved level 50 - Fully enlightened', requiredLevel: 50 },
+  {
+    id: "beginner",
+    name: "Beginner",
+    description: "Started your peace journey",
+    requiredLevel: 1,
+  },
+  {
+    id: "balanced",
+    name: "Balanced",
+    description: "Achieved level 5 - Finding balance",
+    requiredLevel: 5,
+  },
+  {
+    id: "grounded",
+    name: "Grounded",
+    description: "Achieved level 10 - Deeply grounded",
+    requiredLevel: 10,
+  },
+  {
+    id: "empath",
+    name: "Empath",
+    description: "Achieved level 15 - Master of empathy",
+    requiredLevel: 15,
+  },
+  {
+    id: "zen-master",
+    name: "Zen Master",
+    description: "Achieved level 20 - True zen mastery",
+    requiredLevel: 20,
+  },
+  {
+    id: "peace-keeper",
+    name: "Peace Keeper",
+    description: "Achieved level 30 - Guardian of peace",
+    requiredLevel: 30,
+  },
+  {
+    id: "enlightened",
+    name: "Enlightened",
+    description: "Achieved level 50 - Fully enlightened",
+    requiredLevel: 50,
+  },
 ];
 
 export default function Progress() {
@@ -65,19 +133,19 @@ export default function Progress() {
   };
 
   // Combine achievement badges and level badges
-  const achievementBadges = ACHIEVEMENT_BADGES.map(badge => ({
+  const achievementBadges = ACHIEVEMENT_BADGES.map((badge) => ({
     ...badge,
     earned: progress?.badges.includes(badge.id) || false,
   }));
 
-  const levelBadges = LEVEL_BADGES.map(badge => ({
+  const levelBadges = LEVEL_BADGES.map((badge) => ({
     ...badge,
     earned: progress?.unlockedBadges?.includes(badge.id) || false,
   }));
 
   const allBadges = [...achievementBadges, ...levelBadges];
 
-  const sessionItems = sessions.map(session => ({
+  const sessionItems = sessions.map((session) => ({
     id: session.id,
     tone: session.tone,
     score: session.score,
@@ -104,7 +172,9 @@ export default function Progress() {
           animate={{ opacity: 1, y: 0 }}
           className="space-y-2"
         >
-          <h1 className="text-3xl font-semibold tracking-tight">Your Progress</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">
+            Your Progress
+          </h1>
           <p className="text-muted-foreground">
             Track your journey to better emotional intelligence
           </p>

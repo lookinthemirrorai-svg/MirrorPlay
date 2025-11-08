@@ -3,24 +3,32 @@ import { z } from "zod";
 import type { IStorage } from "./storage";
 import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
 import { analyzeTone, generateSpeech } from "./lib/openai";
-import { calculateLevel, getUnlockedBadges, getAllLevelBadges } from "./lib/levels";
+import {
+  calculateLevel,
+  getUnlockedBadges,
+  getAllLevelBadges,
+} from "./lib/levels";
 import { calculateStreakReward } from "./lib/streakRewards";
-import { calculatePracticeReward, calculateBadgePP } from "./lib/practiceRewards";
+import {
+  calculatePracticeReward,
+  calculateBadgePP,
+} from "./lib/practiceRewards";
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
-  const startOfDay = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+  const startOfDay = (d: Date) =>
+    new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
 
   // Helper to ensure user exists - handles both UUIDs and usernames
   const ensureUserExists = async (userIdOrUsername: string) => {
     // First, try to find by ID
     let user = await storage.getUser(userIdOrUsername);
-    
+
     if (!user) {
       // If not found by ID, try by username
       user = await storage.getUserByUsername(userIdOrUsername);
     }
-    
+
     if (!user) {
       // Create user if not found (with proper defaults)
       user = await storage.createUser({
@@ -30,32 +38,47 @@ export function registerRoutes(app: Express, storage: IStorage) {
         handle: null,
       });
     }
-    
+
     return user;
   };
 
   const REQ_ANALYZE = z.object({
     text: z.string().trim().min(1).max(1000),
     prompt: z.string().trim().min(1).max(500),
-    vocalMetrics: z.object({
-      avgPitch: z.number().min(0).max(500).optional(),
-      avgVolume: z.number().min(-60).max(0).optional(),
-      speakingRate: z.number().min(0).max(300).optional(),
-      pitchVariance: z.number().min(0).max(200).optional(),
-      deviceInfo: z.string().optional(),
-      confidenceScore: z.number().min(0).max(1).optional(),
-    }).partial().optional(),
+    vocalMetrics: z
+      .object({
+        avgPitch: z.number().min(0).max(500).optional(),
+        avgVolume: z.number().min(-60).max(0).optional(),
+        speakingRate: z.number().min(0).max(300).optional(),
+        pitchVariance: z.number().min(0).max(200).optional(),
+        deviceInfo: z.string().optional(),
+        confidenceScore: z.number().min(0).max(1).optional(),
+      })
+      .partial()
+      .optional(),
   });
 
-  const VOICE_WHITELIST = new Set(["nova", "alloy", "echo", "fable", "onyx", "shimmer"]);
+  const VOICE_WHITELIST = new Set([
+    "nova",
+    "alloy",
+    "echo",
+    "fable",
+    "onyx",
+    "shimmer",
+  ]);
 
   app.post("/api/analyze", async (req, res) => {
     try {
-      const userIdOrUsername = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
 
       const parsed = REQ_ANALYZE.safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ error: "Invalid request", details: parsed.error.errors });
+        return res
+          .status(400)
+          .json({ error: "Invalid request", details: parsed.error.errors });
       }
       const text = parsed.data.text.trim();
       const prompt = parsed.data.prompt.trim();
@@ -84,10 +107,15 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
       // Load progress
       const now = new Date();
-      const progress = (await storage.getUserProgress(userId)) ??
-        await storage.createUserProgress({
-          userId, totalPractices: 0, totalPoints: 0, badges: [], lastPracticeDate: null,
-        });
+      const progress =
+        (await storage.getUserProgress(userId)) ??
+        (await storage.createUserProgress({
+          userId,
+          totalPractices: 0,
+          totalPoints: 0,
+          badges: [],
+          lastPracticeDate: null,
+        }));
 
       // Load or create streak
       let streak = await storage.getStreak(userId);
@@ -97,10 +125,15 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
       // Streak calc by days
       const last = streak.lastCheckin ? new Date(streak.lastCheckin) : null;
-      const dayDiff = last ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000) : null;
-      const newStreak = dayDiff === 1 ? (streak.current || 0) + 1
-                       : dayDiff === 0 ? streak.current || 1
-                       : 1;
+      const dayDiff = last
+        ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000)
+        : null;
+      const newStreak =
+        dayDiff === 1
+          ? (streak.current || 0) + 1
+          : dayDiff === 0
+            ? streak.current || 1
+            : 1;
 
       const totalPractices = (progress.totalPractices || 0) + 1;
       const totalPoints = (progress.totalPoints || 0) + result.score;
@@ -115,12 +148,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
       if (newStreak >= 7) badges.add("week-warrior");
       if (result.score >= 95) badges.add("perfect-score");
 
-      const calmHigh = all.filter(s => s.tone.toLowerCase() === "calm" && s.score >= 90).length;
+      const calmHigh = all.filter(
+        (s) => s.tone.toLowerCase() === "calm" && s.score >= 90,
+      ).length;
       if (calmHigh >= 5) badges.add("calm-master");
 
-      const uniqueTones = new Set(all.map(s => s.tone.toLowerCase()));
-      const required = ["calm", "curious", "neutral", "empathetic", "assertive"];
-      if (required.every(t => uniqueTones.has(t))) badges.add("explorer");
+      const uniqueTones = new Set(all.map((s) => s.tone.toLowerCase()));
+      const required = [
+        "calm",
+        "curious",
+        "neutral",
+        "empathetic",
+        "assertive",
+      ];
+      if (required.every((t) => uniqueTones.has(t))) badges.add("explorer");
 
       // Update progress (without streak)
       await storage.updateUserProgress(userId, {
@@ -141,27 +182,38 @@ export function registerRoutes(app: Express, storage: IStorage) {
       // Vocal metrics
       let savedVocalMetrics = null;
       if (parsed.data.vocalMetrics) {
-        const v = insertVocalMetricsSchema.parse({ sessionId: session.id, ...parsed.data.vocalMetrics });
+        const v = insertVocalMetricsSchema.parse({
+          sessionId: session.id,
+          ...parsed.data.vocalMetrics,
+        });
         savedVocalMetrics = await storage.createVocalMetrics(v);
       }
 
       // Calculate improvement metrics
-      const previousToneSessions = await storage.getSessionsByTone(userId, result.tone, 100);
+      const previousToneSessions = await storage.getSessionsByTone(
+        userId,
+        result.tone,
+        100,
+      );
       // Filter out the newly created session by ID to avoid comparing with itself
-      const filteredPreviousSessions = previousToneSessions.filter(s => s.id !== session.id);
+      const filteredPreviousSessions = previousToneSessions.filter(
+        (s) => s.id !== session.id,
+      );
       const toneSessions = [session, ...filteredPreviousSessions];
-      
+
       let improvement = null;
       if (filteredPreviousSessions.length > 0) {
         const previousSession = filteredPreviousSessions[0];
         const scoreDelta = session.score - previousSession.score;
-        
-        const toneScores = toneSessions.map(s => s.score);
+
+        const toneScores = toneSessions.map((s) => s.score);
         const maxScore = Math.max(...toneScores);
-        const isPR = session.score === maxScore && session.score > (previousSession?.score || 0);
-        
+        const isPR =
+          session.score === maxScore &&
+          session.score > (previousSession?.score || 0);
+
         const averageScore = Math.round(
-          toneScores.reduce((sum, score) => sum + score, 0) / toneScores.length
+          toneScores.reduce((sum, score) => sum + score, 0) / toneScores.length,
         );
 
         improvement = {
@@ -182,31 +234,83 @@ export function registerRoutes(app: Express, storage: IStorage) {
       // Check if this is truly the first practice by looking at actual session history
       // (more reliable than progress.totalPractices which could be reset)
       const allUserSessions = await storage.getSessions(userId, 999);
-      const previousSessions = allUserSessions.filter(s => s.id !== session.id);
+      const previousSessions = allUserSessions.filter(
+        (s) => s.id !== session.id,
+      );
       const isFirstPractice = previousSessions.length === 0;
-      
+
       // Only award PR bonus if there was a previous session AND current score beats it
-      const isPR = improvement?.isPR === true && improvement.previousSession !== null;
-      
-      const practiceReward = calculatePracticeReward(result.score, isFirstPractice, isPR);
-      
+      const isPR =
+        improvement?.isPR === true && improvement.previousSession !== null;
+
+      const practiceReward = calculatePracticeReward(
+        result.score,
+        isFirstPractice,
+        isPR,
+      );
+
       // Calculate PP for new badges (excluding streak badges)
-      const newBadgesList = Array.from(badges).filter(b => !(progress.badges || []).includes(b));
+      const newBadgesList = Array.from(badges).filter(
+        (b) => !(progress.badges || []).includes(b),
+      );
       const badgeReward = calculateBadgePP(newBadgesList);
-      
-      // Total PP earned
-      const totalPPEarned = practiceReward.totalPP + badgeReward.totalPP;
-      const fullBreakdown = [...practiceReward.breakdown, ...badgeReward.badgeBreakdown];
-      
+
+      // Total PP earned (base amount)
+      let basePPEarned = practiceReward.totalPP + badgeReward.totalPP;
+      let fullBreakdown = [
+        ...practiceReward.breakdown,
+        ...badgeReward.badgeBreakdown,
+      ];
+
+      // Check for active Growth Boost
+      const activeBoosts = (progress.activeBoosts as any) || {
+        growthBoost: { active: false, sessionsRemaining: 0 },
+        reflectionGem: { active: false, expiresAt: null },
+      };
+
+      let boostMultiplier = 1;
+      let boostActive = false;
+
+      if (
+        activeBoosts.growthBoost?.active &&
+        activeBoosts.growthBoost?.sessionsRemaining > 0
+      ) {
+        boostMultiplier = 2;
+        boostActive = true;
+
+        // Decrement sessions remaining
+        activeBoosts.growthBoost.sessionsRemaining -= 1;
+
+        // Deactivate if no sessions left
+        if (activeBoosts.growthBoost.sessionsRemaining <= 0) {
+          activeBoosts.growthBoost.active = false;
+          activeBoosts.growthBoost.sessionsRemaining = 0;
+        }
+
+        // Update progress with new boost state
+        await storage.updateUserProgress(userId, {
+          activeBoosts: activeBoosts as any,
+        });
+      }
+
+      // Apply boost multiplier
+      const totalPPEarned = basePPEarned * boostMultiplier;
+
+      if (boostActive) {
+        fullBreakdown.push(
+          `Growth Boost: ${basePPEarned} PP × 2 = ${totalPPEarned} PP`,
+        );
+      }
+
       // Award PP to wallet
       let wallet = await storage.getWallet(userId);
       if (!wallet) {
         wallet = await storage.createWallet(userId);
       }
-      
+
       const newBalance = (wallet.balance || 0) + totalPPEarned;
       await storage.updateWallet(userId, newBalance);
-      
+
       // Create ledger entry for practice PP
       if (practiceReward.totalPP > 0) {
         await storage.createLedger({
@@ -216,13 +320,13 @@ export function registerRoutes(app: Express, storage: IStorage) {
           refId: session.id,
         });
       }
-      
+
       // Create ledger entries for badge PP
       if (badgeReward.totalPP > 0) {
         await storage.createLedger({
           userId,
           delta: badgeReward.totalPP,
-          reason: `Achievement badges: ${newBadgesList.filter(b => !['3-day-streak', 'week-warrior'].includes(b)).join(', ')}`,
+          reason: `Achievement badges: ${newBadgesList.filter((b) => !["3-day-streak", "week-warrior"].includes(b)).join(", ")}`,
           refId: null,
         });
       }
@@ -235,6 +339,13 @@ export function registerRoutes(app: Express, storage: IStorage) {
         improvement,
         ppEarned: totalPPEarned,
         ppBreakdown: fullBreakdown,
+        boostActive,
+        boostInfo: boostActive
+          ? {
+              multiplier: boostMultiplier,
+              sessionsRemaining: activeBoosts.growthBoost.sessionsRemaining,
+            }
+          : null,
       });
     } catch (e: any) {
       res.status(500).json({ error: e.message ?? "Failed to analyze tone" });
@@ -243,14 +354,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
   app.get("/api/sessions", async (req, res) => {
     try {
-      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
-      
+      const userId = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
       const user = await ensureUserExists(userId);
       if (!user) {
         return res.status(500).json({ error: "Failed to create or find user" });
       }
-      
-      const limit = Math.min(parseInt(String(req.query.limit ?? "20"), 10) || 20, 100);
+
+      const limit = Math.min(
+        parseInt(String(req.query.limit ?? "20"), 10) || 20,
+        100,
+      );
       const sessions = await storage.getSessions(user.id, limit);
       res.json(sessions);
     } catch {
@@ -261,14 +378,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
   // Get best sessions (top 5 highest scores)
   app.get("/api/sessions/best", async (req, res) => {
     try {
-      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
-      
+      const userId = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
       const user = await ensureUserExists(userId);
       if (!user) {
         return res.status(500).json({ error: "Failed to create or find user" });
       }
-      
-      const limit = Math.min(parseInt(String(req.query.limit ?? "5"), 10) || 5, 20);
+
+      const limit = Math.min(
+        parseInt(String(req.query.limit ?? "5"), 10) || 5,
+        20,
+      );
       const bestSessions = await storage.getBestSessions(user.id, limit);
       res.json(bestSessions);
     } catch (error: any) {
@@ -280,15 +403,24 @@ export function registerRoutes(app: Express, storage: IStorage) {
   // Get favorited sessions
   app.get("/api/sessions/favorites", async (req, res) => {
     try {
-      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
-      
+      const userId = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
       const user = await ensureUserExists(userId);
       if (!user) {
         return res.status(500).json({ error: "Failed to create or find user" });
       }
-      
-      const limit = Math.min(parseInt(String(req.query.limit ?? "20"), 10) || 20, 100);
-      const favoriteSessions = await storage.getFavoriteSessions(user.id, limit);
+
+      const limit = Math.min(
+        parseInt(String(req.query.limit ?? "20"), 10) || 20,
+        100,
+      );
+      const favoriteSessions = await storage.getFavoriteSessions(
+        user.id,
+        limit,
+      );
       res.json(favoriteSessions);
     } catch (error: any) {
       console.error("Favorite sessions error:", error);
@@ -300,12 +432,14 @@ export function registerRoutes(app: Express, storage: IStorage) {
   app.patch("/api/sessions/:id/favorite", async (req, res) => {
     try {
       const sessionId = z.string().min(1).parse(req.params.id);
-      
+
       const session = await storage.toggleFavorite(sessionId);
       res.json(session);
     } catch (error: any) {
       console.error("Toggle favorite error:", error);
-      res.status(500).json({ error: error.message || "Failed to toggle favorite" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to toggle favorite" });
     }
   });
 
@@ -313,16 +447,18 @@ export function registerRoutes(app: Express, storage: IStorage) {
   app.get("/api/progress", async (req, res) => {
     try {
       // Disable caching to avoid 304 issues
-      res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate');
-      res.setHeader('Pragma', 'no-cache');
+      res.setHeader("Cache-Control", "no-store, no-cache, must-revalidate");
+      res.setHeader("Pragma", "no-cache");
 
       // Ensure the user exists and get the actual user.id
       const user = await ensureUserExists("anonymous");
       if (!user) {
-        return res.status(500).json({ error: "Failed to create or find anonymous user" });
+        return res
+          .status(500)
+          .json({ error: "Failed to create or find anonymous user" });
       }
       const userId = user.id;
-      
+
       let progress = await storage.getUserProgress(userId);
 
       if (!progress) {
@@ -354,7 +490,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
         levelProgress: levelInfo.progressToNext,
         nextLevelAt: levelInfo.pointsForNextLevel,
         pointsNeededForNext: levelInfo.pointsNeededForNext,
-        unlockedBadges: unlockedLevelBadges.map(b => b.id),
+        unlockedBadges: unlockedLevelBadges.map((b) => b.id),
       });
     } catch (error) {
       console.error("Progress error:", error);
@@ -365,8 +501,11 @@ export function registerRoutes(app: Express, storage: IStorage) {
   // Daily check-in endpoint
   app.post("/api/check-in", async (req, res) => {
     try {
-      const userIdOrUsername = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
-      
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
       const user = await ensureUserExists(userIdOrUsername);
       if (!user) {
         return res.status(500).json({ error: "Failed to create or find user" });
@@ -374,7 +513,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
       const userId = user.id;
 
       const streakResult = await storage.checkDailyStreak(userId);
-      
+
       if (!streakResult.isNewStreak) {
         return res.json({
           streak: streakResult,
@@ -383,8 +522,11 @@ export function registerRoutes(app: Express, storage: IStorage) {
         });
       }
 
-      const reward = calculateStreakReward(streakResult.current, streakResult.milestone);
-      
+      const reward = calculateStreakReward(
+        streakResult.current,
+        streakResult.milestone,
+      );
+
       let totalPPEarned = reward.dailyPP;
       const newBadges: string[] = [];
 
@@ -397,21 +539,24 @@ export function registerRoutes(app: Express, storage: IStorage) {
       if (!wallet) {
         wallet = await storage.createWallet(userId);
       }
-      
+
       const newBalance = (wallet.balance || 0) + totalPPEarned;
       await storage.updateWallet(userId, newBalance);
-      
+
       await storage.createLedger({
         userId,
         delta: totalPPEarned,
-        reason: `Daily check-in (Day ${streakResult.current})${reward.milestone ? ` + ${reward.milestone.badge} milestone` : ''}`,
+        reason: `Daily check-in (Day ${streakResult.current})${reward.milestone ? ` + ${reward.milestone.badge} milestone` : ""}`,
         refId: null,
       });
 
       if (newBadges.length > 0) {
         const progress = await storage.getUserProgress(userId);
         if (progress) {
-          const updatedBadges = new Set([...(progress.badges || []), ...newBadges]);
+          const updatedBadges = new Set([
+            ...(progress.badges || []),
+            ...newBadges,
+          ]);
           await storage.updateUserProgress(userId, {
             badges: Array.from(updatedBadges),
           });
@@ -421,17 +566,21 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json({
         streak: streakResult,
         ppEarned: totalPPEarned,
-        milestone: reward.milestone ? {
-          day: streakResult.milestone,
-          badge: reward.milestone.badge,
-          bonus: reward.milestone.ppBonus,
-        } : null,
+        milestone: reward.milestone
+          ? {
+              day: streakResult.milestone,
+              badge: reward.milestone.badge,
+              bonus: reward.milestone.ppBonus,
+            }
+          : null,
         newBadges,
         newBalance,
       });
     } catch (error: any) {
       console.error("Check-in error:", error);
-      res.status(500).json({ error: error.message || "Failed to process check-in" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to process check-in" });
     }
   });
 
@@ -440,11 +589,19 @@ export function registerRoutes(app: Express, storage: IStorage) {
       const text = String(req.body?.text ?? "").trim();
       const voice = String(req.body?.voice ?? "nova");
       if (!text) return res.status(400).json({ error: "Text is required" });
-      if (text.length > 1000) return res.status(400).json({ error: "Text too long (max 1000)" });
-      if (!VOICE_WHITELIST.has(voice)) return res.status(400).json({ error: "Invalid voice" });
+      if (text.length > 1000)
+        return res.status(400).json({ error: "Text too long (max 1000)" });
+      if (!VOICE_WHITELIST.has(voice))
+        return res.status(400).json({ error: "Invalid voice" });
 
-      const audioBuffer = await generateSpeech(text, voice as "nova" | "alloy" | "echo" | "fable" | "onyx" | "shimmer");
-      res.set({ "Content-Type": "audio/mpeg", "Content-Length": audioBuffer.length });
+      const audioBuffer = await generateSpeech(
+        text,
+        voice as "nova" | "alloy" | "echo" | "fable" | "onyx" | "shimmer",
+      );
+      res.set({
+        "Content-Type": "audio/mpeg",
+        "Content-Length": audioBuffer.length,
+      });
       res.status(200).send(audioBuffer);
     } catch (e: any) {
       res.status(500).json({ error: e.message ?? "Failed to generate speech" });
@@ -455,33 +612,33 @@ export function registerRoutes(app: Express, storage: IStorage) {
   app.get("/api/daily-challenge", async (req, res) => {
     try {
       const { questionBank } = await import("@shared/questionBank");
-      
+
       // Get today's date in YYYY-MM-DD format (local timezone)
       const now = new Date();
-      const dateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
-      
+      const dateString = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
       // Simple seeded random function
       const seedRandom = (seed: string) => {
         let hash = 0;
         for (let i = 0; i < seed.length; i++) {
-          hash = ((hash << 5) - hash) + seed.charCodeAt(i);
+          hash = (hash << 5) - hash + seed.charCodeAt(i);
           hash = hash & hash;
         }
         const x = Math.sin(Math.abs(hash)) * 10000;
         return x - Math.floor(x);
       };
-      
+
       // Use date as seed to get consistent random for the day
       const randomValue = seedRandom(dateString);
       const questionIndex = Math.floor(randomValue * questionBank.length);
-      
+
       // Map index to category
       const getCategory = (index: number): string => {
         // Question bank structure (125 total questions, indices 0-124):
         // Workplace: 0-24 (25), Relationships: 25-49 (25), Boundaries: 50-69 (20),
         // Empathy: 70-84 (15), Negotiation: 85-99 (15), Apologies: 100-109 (10),
         // Feedback: 110-117 (8), Needs: 118-124 (7)
-        
+
         if (index < 25) return "workplace";
         if (index < 50) return "relationships";
         if (index < 70) return "boundaries";
@@ -490,18 +647,20 @@ export function registerRoutes(app: Express, storage: IStorage) {
         if (index < 110) return "apologies";
         if (index < 118) return "feedback";
         if (index < 125) return "needs";
-        
-        throw new Error(`Invalid question index: ${index}. Question bank has 125 questions (indices 0-124).`);
+
+        throw new Error(
+          `Invalid question index: ${index}. Question bank has 125 questions (indices 0-124).`,
+        );
       };
-      
+
       const category = getCategory(questionIndex);
       const prompt = questionBank[questionIndex];
-      
+
       // Calculate next reset (midnight local time)
       const tomorrow = new Date(now);
       tomorrow.setDate(tomorrow.getDate() + 1);
       tomorrow.setHours(0, 0, 0, 0);
-      
+
       res.json({
         challenge: {
           id: questionIndex,
@@ -512,7 +671,137 @@ export function registerRoutes(app: Express, storage: IStorage) {
         nextResetAt: tomorrow.toISOString(),
       });
     } catch (e: any) {
-      res.status(500).json({ error: e.message ?? "Failed to get daily challenge" });
+      res
+        .status(500)
+        .json({ error: e.message ?? "Failed to get daily challenge" });
+    }
+  });
+
+  // Gift endpoints
+  app.post("/api/gifts/send", async (req, res) => {
+    try {
+      const { GIFT_TYPES, isGiftTypeValid, applyGiftEffect } = await import(
+        "./lib/giftEffects"
+      );
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+
+      const schema = z.object({
+        receiverUsername: z.string().min(1),
+        giftKind: z.string().min(1),
+        message: z.string().optional(),
+      });
+
+      const parsed = schema.safeParse(req.body);
+      if (!parsed.success) {
+        return res
+          .status(400)
+          .json({ error: "Invalid request", details: parsed.error.errors });
+      }
+
+      const { receiverUsername, giftKind, message } = parsed.data;
+
+      if (!isGiftTypeValid(giftKind)) {
+        return res.status(400).json({ error: "Invalid gift type" });
+      }
+
+      const giftType = GIFT_TYPES[giftKind as keyof typeof GIFT_TYPES];
+
+      // Ensure sender exists
+      const sender = await ensureUserExists(userIdOrUsername);
+
+      // Get receiver by username
+      let receiver = await storage.getUserByUsername(receiverUsername);
+      if (!receiver) {
+        return res.status(404).json({ error: "Receiver not found" });
+      }
+
+      // Check if sender has enough PP
+      let senderWallet = await storage.getWallet(sender.id);
+      if (!senderWallet) {
+        senderWallet = await storage.createWallet(sender.id);
+      }
+
+      if ((senderWallet.balance || 0) < giftType.costPP) {
+        return res.status(400).json({
+          error: "Insufficient PP",
+          required: giftType.costPP,
+          current: senderWallet.balance || 0,
+        });
+      }
+
+      // Deduct PP from sender
+      const newSenderBalance = (senderWallet.balance || 0) - giftType.costPP;
+      await storage.updateWallet(sender.id, newSenderBalance);
+
+      // Create ledger entry for sender
+      await storage.createLedger({
+        userId: sender.id,
+        delta: -giftType.costPP,
+        reason: `Gift Sent: ${giftType.name}`,
+        refId: null,
+      });
+
+      // Apply gift effect to receiver
+      const effect = await applyGiftEffect(
+        giftKind as any,
+        receiver.id,
+        storage,
+      );
+
+      // Create gift record
+      const gift = await storage.createGift({
+        senderId: sender.id,
+        receiverId: receiver.id,
+        kind: giftKind,
+        message: message || null,
+        costPP: giftType.costPP,
+        contextTag: null,
+      });
+
+      res.json({
+        success: true,
+        gift,
+        effect,
+        senderBalance: newSenderBalance,
+      });
+    } catch (error: any) {
+      console.error("Gift send error:", error);
+      res.status(500).json({ error: error.message || "Failed to send gift" });
+    }
+  });
+
+  app.get("/api/gifts/received", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const gifts = await storage.getGiftsReceived(user.id);
+      res.json({ gifts });
+    } catch (error: any) {
+      console.error("Get gifts received error:", error);
+      res.status(500).json({ error: error.message || "Failed to get gifts" });
+    }
+  });
+
+  app.get("/api/gifts/sent", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const gifts = await storage.getGiftsSent(user.id);
+      res.json({ gifts });
+    } catch (error: any) {
+      console.error("Get gifts sent error:", error);
+      res.status(500).json({ error: error.message || "Failed to get gifts" });
     }
   });
 }

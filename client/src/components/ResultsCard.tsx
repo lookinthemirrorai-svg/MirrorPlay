@@ -4,7 +4,19 @@ import { Badge } from "@/components/ui/badge";
 import ProgressMeter from "./ProgressMeter";
 import ImprovementDelta from "./ImprovementDelta";
 import BeforeAfterComparison from "./BeforeAfterComparison";
-import { RefreshCw, TrendingUp, Check, Activity, Shield, MessageCircle, Heart, Coins, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  RefreshCw,
+  TrendingUp,
+  Check,
+  Activity,
+  Shield,
+  MessageCircle,
+  Heart,
+  Coins,
+  ChevronDown,
+  ChevronUp,
+  Zap,
+} from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { analyzeVocalMetrics, type VocalMetrics } from "@/lib/vocalCoach";
 import { toggleFavorite } from "@/lib/api";
@@ -35,24 +47,31 @@ interface ResultsCardProps {
   createdAt: string;
   ppEarned?: number;
   ppBreakdown?: string[];
+  boostActive?: boolean;
+  boostInfo?: {
+    multiplier: number;
+    sessionsRemaining: number;
+  } | null;
   onRetry?: () => void;
   onContinue?: () => void;
 }
 
-export default function ResultsCard({ 
-  sessionId, 
-  tone, 
-  score, 
-  tips, 
-  exampleResponses, 
-  vocalMetrics, 
+export default function ResultsCard({
+  sessionId,
+  tone,
+  score,
+  tips,
+  exampleResponses,
+  vocalMetrics,
   improvement,
   isFavorite = false,
   createdAt,
   ppEarned,
   ppBreakdown,
-  onRetry, 
-  onContinue 
+  boostActive = false,
+  boostInfo = null,
+  onRetry,
+  onContinue,
 }: ResultsCardProps) {
   const [favorite, setFavorite] = useState(isFavorite);
   const [isSaving, setIsSaving] = useState(false);
@@ -64,22 +83,37 @@ export default function ResultsCard({
     if (ppEarned && ppEarned > 0) {
       toast({
         title: `Earned ${ppEarned} PP! 🎉`,
-        description: ppBreakdown?.length === 1 
-          ? ppBreakdown[0] 
-          : `You earned Peace Points for this practice session.`,
+        description:
+          ppBreakdown?.length === 1
+            ? ppBreakdown[0]
+            : `You earned Peace Points for this practice session.`,
       });
     }
   }, [ppEarned]);
 
-  const vocalCoaching = vocalMetrics ? analyzeVocalMetrics(vocalMetrics, tone) : null;
-  
+  const vocalCoaching = vocalMetrics
+    ? analyzeVocalMetrics(vocalMetrics, tone)
+    : null;
+
   const getConfidenceDisplay = (confidenceScore: number) => {
     if (confidenceScore >= 0.85) {
-      return { label: 'High Quality', variant: 'default' as const, description: 'Excellent recording conditions' };
+      return {
+        label: "High Quality",
+        variant: "default" as const,
+        description: "Excellent recording conditions",
+      };
     } else if (confidenceScore >= 0.65) {
-      return { label: 'Good Quality', variant: 'secondary' as const, description: 'Reliable analysis results' };
+      return {
+        label: "Good Quality",
+        variant: "secondary" as const,
+        description: "Reliable analysis results",
+      };
     } else {
-      return { label: 'Fair Quality', variant: 'outline' as const, description: 'Consider improving recording conditions' };
+      return {
+        label: "Fair Quality",
+        variant: "outline" as const,
+        description: "Consider improving recording conditions",
+      };
     }
   };
 
@@ -88,13 +122,13 @@ export default function ResultsCard({
     try {
       await toggleFavorite(sessionId);
       setFavorite(!favorite);
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions/favorites'] });
-      
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/favorites"] });
+
       toast({
         title: favorite ? "Removed from favorites" : "Saved to favorites!",
-        description: favorite 
-          ? "This moment has been removed from your collection." 
+        description: favorite
+          ? "This moment has been removed from your collection."
           : "You can review this moment anytime in your Best Moments.",
       });
     } catch (error) {
@@ -107,7 +141,7 @@ export default function ResultsCard({
       setIsSaving(false);
     }
   };
-  
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -126,6 +160,43 @@ export default function ResultsCard({
         />
       )}
 
+      {boostActive && boostInfo && (
+        <motion.div
+          initial={{ opacity: 0, scale: 0.9 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, type: "spring", stiffness: 200 }}
+          data-testid="card-boost-active"
+        >
+          <Card className="border-blue-500/50 bg-gradient-to-br from-blue-500/20 to-blue-600/10">
+            <CardContent className="pt-6">
+              <div className="flex items-center justify-center gap-3">
+                <motion.div
+                  animate={{ 
+                    rotate: [0, 360],
+                    scale: [1, 1.2, 1]
+                  }}
+                  transition={{ 
+                    duration: 2, 
+                    repeat: Infinity,
+                    repeatType: "reverse"
+                  }}
+                >
+                  <Zap className="w-10 h-10 text-blue-500" data-testid="icon-boost-active" />
+                </motion.div>
+                <div className="text-center">
+                  <h3 className="text-2xl font-bold text-blue-500" data-testid="text-boost-multiplier">
+                    {boostInfo.multiplier}x PP BOOST ACTIVE!
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {boostInfo.sessionsRemaining} session{boostInfo.sessionsRemaining !== 1 ? 's' : ''} remaining
+                  </p>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </motion.div>
+      )}
+
       {ppEarned !== undefined && ppEarned > 0 && (
         <motion.div
           initial={{ opacity: 0, scale: 0.95 }}
@@ -141,10 +212,16 @@ export default function ResultsCard({
                     animate={{ rotate: 0, scale: 1 }}
                     transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
                   >
-                    <Coins className="w-8 h-8 text-primary" data-testid="icon-coins" />
+                    <Coins
+                      className="w-8 h-8 text-primary"
+                      data-testid="icon-coins"
+                    />
                   </motion.div>
                   <div>
-                    <h3 className="text-lg font-semibold" data-testid="text-pp-earned">
+                    <h3
+                      className="text-lg font-semibold"
+                      data-testid="text-pp-earned"
+                    >
                       +{ppEarned} Peace Points
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -169,7 +246,7 @@ export default function ResultsCard({
                   </Button>
                 )}
               </div>
-              
+
               <AnimatePresence>
                 {showBreakdown && ppBreakdown && ppBreakdown.length > 1 && (
                   <motion.div
@@ -221,7 +298,7 @@ export default function ResultsCard({
         </CardHeader>
         <CardContent className="space-y-6">
           <ProgressMeter score={score} label={tone} />
-          
+
           {exampleResponses && exampleResponses.length > 0 && (
             <div className="space-y-3">
               <h4 className="text-sm font-medium flex items-center gap-2">
@@ -292,7 +369,10 @@ export default function ResultsCard({
                 <motion.p
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  transition={{ delay: (tips.length + vocalCoaching.vocalFeedback.length) * 0.1 }}
+                  transition={{
+                    delay:
+                      (tips.length + vocalCoaching.vocalFeedback.length) * 0.1,
+                  }}
                   className="text-sm text-muted-foreground italic mt-2"
                 >
                   {vocalCoaching.overallAssessment}
@@ -313,24 +393,26 @@ export default function ResultsCard({
                   <Shield className="w-4 h-4 text-muted-foreground" />
                   <span className="text-sm font-medium">Recording Quality</span>
                 </div>
-                <Badge 
-                  variant={getConfidenceDisplay(vocalMetrics.confidenceScore).variant}
+                <Badge
+                  variant={
+                    getConfidenceDisplay(vocalMetrics.confidenceScore).variant
+                  }
                   data-testid="badge-confidence"
                 >
                   {getConfidenceDisplay(vocalMetrics.confidenceScore).label}
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground mt-2">
-                {getConfidenceDisplay(vocalMetrics.confidenceScore).description} 
-                {' '}({Math.round(vocalMetrics.confidenceScore * 100)}% confidence)
+                {getConfidenceDisplay(vocalMetrics.confidenceScore).description}{" "}
+                ({Math.round(vocalMetrics.confidenceScore * 100)}% confidence)
               </p>
             </motion.div>
           )}
 
           <div className="flex gap-3 pt-2">
             {onRetry && (
-              <Button 
-                variant="outline" 
+              <Button
+                variant="outline"
                 onClick={onRetry}
                 className="flex-1"
                 data-testid="button-retry"
@@ -340,7 +422,7 @@ export default function ResultsCard({
               </Button>
             )}
             {onContinue && (
-              <Button 
+              <Button
                 onClick={onContinue}
                 className="flex-1"
                 data-testid="button-continue"

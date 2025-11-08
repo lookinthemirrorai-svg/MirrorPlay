@@ -21,8 +21,8 @@ interface BadgeCollectionProps {
 }
 
 export default function BadgeCollection({ badges }: BadgeCollectionProps) {
-  const earnedBadges = badges.filter(b => b.earned);
-  const lockedBadges = badges.filter(b => !b.earned);
+  const earnedBadges = badges.filter((b) => b.earned);
+  const lockedBadges = badges.filter((b) => !b.earned);
 
   const getIcon = (badge: BadgeItem) => {
     if (badge.requiredLevel !== undefined) {
@@ -64,7 +64,9 @@ export default function BadgeCollection({ badges }: BadgeCollectionProps) {
                             {getIcon(badge)}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className="text-sm font-medium">{badge.name}</div>
+                            <div className="text-sm font-medium">
+                              {badge.name}
+                            </div>
                             <div className="text-xs text-muted-foreground mt-0.5">
                               {badge.description}
                             </div>
@@ -75,7 +77,9 @@ export default function BadgeCollection({ badges }: BadgeCollectionProps) {
                     <TooltipContent>
                       <div className="text-sm">
                         <p className="font-semibold">{badge.name}</p>
-                        <p className="text-muted-foreground">{badge.description}</p>
+                        <p className="text-muted-foreground">
+                          {badge.description}
+                        </p>
                         {badge.requiredLevel !== undefined && (
                           <p className="text-xs mt-1 text-accent">
                             Unlocked at Level {badge.requiredLevel}
@@ -91,7 +95,9 @@ export default function BadgeCollection({ badges }: BadgeCollectionProps) {
 
           {lockedBadges.length > 0 && (
             <div>
-              <h4 className="text-sm font-medium mb-3 text-muted-foreground">Locked</h4>
+              <h4 className="text-sm font-medium mb-3 text-muted-foreground">
+                Locked
+              </h4>
               <div className="grid grid-cols-2 gap-3">
                 {lockedBadges.map((badge) => (
                   <Tooltip key={badge.id}>
@@ -118,7 +124,9 @@ export default function BadgeCollection({ badges }: BadgeCollectionProps) {
                     <TooltipContent>
                       <div className="text-sm">
                         <p className="font-semibold">{badge.name}</p>
-                        <p className="text-muted-foreground">{badge.description}</p>
+                        <p className="text-muted-foreground">
+                          {badge.description}
+                        </p>
                         {badge.requiredLevel !== undefined ? (
                           <p className="text-xs mt-1 text-primary">
                             Requires Level {badge.requiredLevel}

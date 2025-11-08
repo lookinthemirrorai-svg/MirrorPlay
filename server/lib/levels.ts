@@ -1,6 +1,6 @@
 /**
  * Level System for Peace Points (PP)
- * 
+ *
  * Formula: Level N requires 100 * (N^1.5) total PP, rounded to nearest 50
  */
 
@@ -79,7 +79,7 @@ function roundTo50(num: number): number {
  */
 function calculateLevelThreshold(level: number): number {
   if (level === 1) return 0;
-  
+
   // Use consistent formula: 100 * level^1.5, rounded to nearest 50
   const points = 100 * Math.pow(level, 1.5);
   return roundTo50(points);
@@ -90,11 +90,11 @@ function calculateLevelThreshold(level: number): number {
  */
 function getAllThresholds(maxLevel: number = 100): number[] {
   const thresholds: number[] = [];
-  
+
   for (let i = 1; i <= maxLevel; i++) {
     thresholds[i] = calculateLevelThreshold(i);
   }
-  
+
   return thresholds;
 }
 
@@ -104,7 +104,7 @@ function getAllThresholds(maxLevel: number = 100): number[] {
 export function calculateLevel(totalPoints: number): LevelInfo {
   // Get thresholds for reasonable max level
   const thresholds = getAllThresholds(100);
-  
+
   // Find current level
   let currentLevel = 1;
   for (let level = 1; level < thresholds.length; level++) {
@@ -114,17 +114,19 @@ export function calculateLevel(totalPoints: number): LevelInfo {
       break;
     }
   }
-  
+
   // Get threshold for current and next level
   const pointsForCurrentLevel = thresholds[currentLevel];
   const nextLevel = currentLevel + 1;
-  const pointsForNextLevel = thresholds[nextLevel] || calculateLevelThreshold(nextLevel);
-  
+  const pointsForNextLevel =
+    thresholds[nextLevel] || calculateLevelThreshold(nextLevel);
+
   // Calculate progress within current level
   const pointsIntoLevel = totalPoints - pointsForCurrentLevel;
   const pointsNeededForNext = pointsForNextLevel - pointsForCurrentLevel;
-  const progressToNext = pointsNeededForNext > 0 ? pointsIntoLevel / pointsNeededForNext : 0;
-  
+  const progressToNext =
+    pointsNeededForNext > 0 ? pointsIntoLevel / pointsNeededForNext : 0;
+
   return {
     level: currentLevel,
     currentPoints: totalPoints,
@@ -139,7 +141,7 @@ export function calculateLevel(totalPoints: number): LevelInfo {
  * Get all level-based badges unlocked at a given level
  */
 export function getUnlockedBadges(level: number): LevelBadge[] {
-  return LEVEL_BADGES.filter(badge => level >= badge.requiredLevel);
+  return LEVEL_BADGES.filter((badge) => level >= badge.requiredLevel);
 }
 
 /**
@@ -153,6 +155,6 @@ export function getAllLevelBadges(): LevelBadge[] {
  * Check if a specific badge is unlocked at a given level
  */
 export function isBadgeUnlocked(badgeId: string, level: number): boolean {
-  const badge = LEVEL_BADGES.find(b => b.id === badgeId);
+  const badge = LEVEL_BADGES.find((b) => b.id === badgeId);
   return badge ? level >= badge.requiredLevel : false;
 }

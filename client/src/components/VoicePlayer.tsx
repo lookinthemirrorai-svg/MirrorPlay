@@ -11,7 +11,12 @@ interface VoicePlayerProps {
   onPlayEnd?: () => void;
 }
 
-export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPlayEnd }: VoicePlayerProps) {
+export default function VoicePlayer({
+  text,
+  autoPlay = false,
+  onPlayStart,
+  onPlayEnd,
+}: VoicePlayerProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [audioUrl, setAudioUrl] = useState<string | null>(null);
@@ -34,18 +39,18 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
       audioRef.current.pause();
       audioRef.current = null;
     }
-    
+
     // Clear previous audio URL
     const oldUrl = audioUrl;
     if (oldUrl) {
       URL.revokeObjectURL(oldUrl);
       setAudioUrl(null);
     }
-    
+
     // Reset state
     setIsPlaying(false);
     setIsLoading(false);
-    
+
     // Autoplay new prompt if enabled
     if (autoPlay && text) {
       // Use timeout to ensure state updates have propagated
@@ -58,26 +63,26 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
   const playNewAudio = async () => {
     try {
       setIsLoading(true);
-      
+
       const audioBlob = await generateSpeech(text, "nova");
       const url = URL.createObjectURL(audioBlob);
       setAudioUrl(url);
-      
+
       const audio = new Audio(url);
       audioRef.current = audio;
-      
-      audio.addEventListener('play', () => {
+
+      audio.addEventListener("play", () => {
         setIsPlaying(true);
         setIsLoading(false);
         onPlayStart?.();
       });
-      
-      audio.addEventListener('ended', () => {
+
+      audio.addEventListener("ended", () => {
         setIsPlaying(false);
         onPlayEnd?.();
       });
-      
-      audio.addEventListener('error', () => {
+
+      audio.addEventListener("error", () => {
         setIsPlaying(false);
         setIsLoading(false);
         onPlayEnd?.(); // Notify parent that playback ended (even on error)
@@ -87,11 +92,11 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
           variant: "destructive",
         });
       });
-      
+
       setIsLoading(false);
       setIsPlaying(true);
       onPlayStart?.();
-      
+
       audio.play().catch((err) => {
         console.error("Play error:", err);
         setIsPlaying(false);
@@ -107,7 +112,8 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
       setIsPlaying(false);
       toast({
         title: "Voice Error",
-        description: error.message || "Failed to generate speech. Please try again.",
+        description:
+          error.message || "Failed to generate speech. Please try again.",
         variant: "destructive",
       });
     }

@@ -29,7 +29,7 @@ export default function MirrorBackground() {
               animation: "mirror-glow 6s ease-in-out infinite",
             }}
           />
-          
+
           {/* Main mirror surface - sharp and bright */}
           <div
             className="absolute inset-0 rounded-[50%]"
@@ -42,7 +42,7 @@ export default function MirrorBackground() {
               filter: "blur(25px)",
             }}
           />
-          
+
           {/* Solid center core - BRIGHT */}
           <div
             className="absolute inset-0 rounded-[50%]"
@@ -54,7 +54,7 @@ export default function MirrorBackground() {
               filter: "blur(15px)",
             }}
           />
-          
+
           {/* Inner highlight - BRIGHT */}
           <motion.div
             className="absolute top-[20%] left-[30%] w-[40%] h-[30%] rounded-[50%]"
@@ -93,7 +93,7 @@ export default function MirrorBackground() {
           ease: "easeInOut",
         }}
       />
-      
+
       <motion.div
         className="absolute top-[45%] right-[35%] w-72 h-72 rounded-full"
         style={{

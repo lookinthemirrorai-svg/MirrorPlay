@@ -1,6 +1,15 @@
 import { useState, useEffect } from "react";
 import { motion } from "framer-motion";
-import { Briefcase, Heart, Shield, Handshake, Target, MessageSquare, Ear, Lightbulb } from "lucide-react";
+import {
+  Briefcase,
+  Heart,
+  Shield,
+  Handshake,
+  Target,
+  MessageSquare,
+  Ear,
+  Lightbulb,
+} from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
 interface Category {
@@ -12,14 +21,62 @@ interface Category {
 }
 
 const categories: Category[] = [
-  { id: "workplace", name: "Workplace", icon: Briefcase, color: "hsl(210, 100%, 60%)", textColor: "hsl(210, 100%, 20%)" },
-  { id: "relationships", name: "Relationships", icon: Heart, color: "hsl(330, 100%, 70%)", textColor: "hsl(330, 100%, 25%)" },
-  { id: "boundaries", name: "Boundaries", icon: Shield, color: "hsl(270, 70%, 65%)", textColor: "hsl(270, 70%, 25%)" },
-  { id: "empathy", name: "Empathy", icon: Handshake, color: "hsl(180, 60%, 55%)", textColor: "hsl(180, 60%, 20%)" },
-  { id: "negotiation", name: "Negotiation", icon: Target, color: "hsl(30, 100%, 60%)", textColor: "hsl(30, 100%, 20%)" },
-  { id: "apologies", name: "Apologies", icon: MessageSquare, color: "hsl(0, 85%, 65%)", textColor: "hsl(0, 85%, 25%)" },
-  { id: "feedback", name: "Feedback", icon: Ear, color: "hsl(50, 100%, 60%)", textColor: "hsl(50, 100%, 20%)" },
-  { id: "needs", name: "Needs", icon: Lightbulb, color: "hsl(120, 60%, 55%)", textColor: "hsl(120, 60%, 20%)" },
+  {
+    id: "workplace",
+    name: "Workplace",
+    icon: Briefcase,
+    color: "hsl(210, 100%, 60%)",
+    textColor: "hsl(210, 100%, 20%)",
+  },
+  {
+    id: "relationships",
+    name: "Relationships",
+    icon: Heart,
+    color: "hsl(330, 100%, 70%)",
+    textColor: "hsl(330, 100%, 25%)",
+  },
+  {
+    id: "boundaries",
+    name: "Boundaries",
+    icon: Shield,
+    color: "hsl(270, 70%, 65%)",
+    textColor: "hsl(270, 70%, 25%)",
+  },
+  {
+    id: "empathy",
+    name: "Empathy",
+    icon: Handshake,
+    color: "hsl(180, 60%, 55%)",
+    textColor: "hsl(180, 60%, 20%)",
+  },
+  {
+    id: "negotiation",
+    name: "Negotiation",
+    icon: Target,
+    color: "hsl(30, 100%, 60%)",
+    textColor: "hsl(30, 100%, 20%)",
+  },
+  {
+    id: "apologies",
+    name: "Apologies",
+    icon: MessageSquare,
+    color: "hsl(0, 85%, 65%)",
+    textColor: "hsl(0, 85%, 25%)",
+  },
+  {
+    id: "feedback",
+    name: "Feedback",
+    icon: Ear,
+    color: "hsl(50, 100%, 60%)",
+    textColor: "hsl(50, 100%, 20%)",
+  },
+  {
+    id: "needs",
+    name: "Needs",
+    icon: Lightbulb,
+    color: "hsl(120, 60%, 55%)",
+    textColor: "hsl(120, 60%, 20%)",
+  },
 ];
 
 interface MoodWheelProps {
@@ -27,18 +84,23 @@ interface MoodWheelProps {
   onAnimationComplete?: () => void;
 }
 
-export default function MoodWheel({ selectedCategory, onAnimationComplete }: MoodWheelProps) {
+export default function MoodWheel({
+  selectedCategory,
+  onAnimationComplete,
+}: MoodWheelProps) {
   const [isAnimating, setIsAnimating] = useState(true);
   const segmentAngle = 360 / categories.length;
-  
+
   // Find the index of the selected category
-  const selectedIndex = categories.findIndex(cat => cat.id === selectedCategory);
-  
+  const selectedIndex = categories.findIndex(
+    (cat) => cat.id === selectedCategory,
+  );
+
   // Calculate rotation needed to land on selected category
   // We want the selected segment to be at the top (12 o'clock position)
   // Rotate so that the center of the selected segment is at 270 degrees (top)
   const targetRotation = -selectedIndex * segmentAngle - segmentAngle / 2 + 90;
-  
+
   // Add extra spins for the animation
   const totalRotation = targetRotation + 720; // 2 full rotations + landing position
 
@@ -79,7 +141,10 @@ export default function MoodWheel({ selectedCategory, onAnimationComplete }: Moo
   };
 
   return (
-    <div className="flex justify-center items-center py-8" data-testid="container-mood-wheel">
+    <div
+      className="flex justify-center items-center py-8"
+      data-testid="container-mood-wheel"
+    >
       <motion.div
         className="relative w-full max-w-[300px] md:max-w-[400px] aspect-square"
         initial={{ rotate: 0 }}
@@ -110,12 +175,12 @@ export default function MoodWheel({ selectedCategory, onAnimationComplete }: Moo
               </g>
             );
           })}
-          
+
           {categories.map((category, index) => {
             const { x, y, angle } = getIconPosition(index);
             const Icon = category.icon;
             const isSelected = category.id === selectedCategory;
-            
+
             return (
               <g key={`icon-${category.id}`}>
                 <foreignObject
@@ -129,12 +194,13 @@ export default function MoodWheel({ selectedCategory, onAnimationComplete }: Moo
                     className="flex items-center justify-center w-full h-full"
                     style={{
                       transform: `rotate(${-totalRotation}deg)`,
-                      transition: "transform 2.5s cubic-bezier(0.43, 0.13, 0.23, 0.96)",
+                      transition:
+                        "transform 2.5s cubic-bezier(0.43, 0.13, 0.23, 0.96)",
                     }}
                   >
                     <Icon
                       className="w-6 h-6 md:w-8 md:h-8"
-                      style={{ 
+                      style={{
                         color: category.textColor,
                         opacity: isAnimating ? 1 : isSelected ? 1 : 0.7,
                       }}
@@ -158,7 +224,8 @@ export default function MoodWheel({ selectedCategory, onAnimationComplete }: Moo
         >
           <div className="text-center">
             <div className="text-xs md:text-sm font-semibold text-foreground">
-              {!isAnimating && categories.find(c => c.id === selectedCategory)?.name}
+              {!isAnimating &&
+                categories.find((c) => c.id === selectedCategory)?.name}
             </div>
           </div>
         </div>

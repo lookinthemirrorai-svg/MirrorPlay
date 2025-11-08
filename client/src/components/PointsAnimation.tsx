@@ -25,7 +25,9 @@ const getRandomStartPosition = (): Position => {
   return positions[Math.floor(Math.random() * positions.length)];
 };
 
-const getTargetPosition = (targetRef: React.RefObject<HTMLDivElement>): Position => {
+const getTargetPosition = (
+  targetRef: React.RefObject<HTMLDivElement>,
+): Position => {
   if (!targetRef.current) {
     return { x: window.innerWidth / 2, y: window.innerHeight / 2 };
   }
@@ -36,7 +38,11 @@ const getTargetPosition = (targetRef: React.RefObject<HTMLDivElement>): Position
   };
 };
 
-export default function PointsAnimation({ newPoints, onComplete, targetRef }: PointsAnimationProps) {
+export default function PointsAnimation({
+  newPoints,
+  onComplete,
+  targetRef,
+}: PointsAnimationProps) {
   const [startPos] = useState<Position>(getRandomStartPosition);
   const [targetPos, setTargetPos] = useState<Position>({ x: 0, y: 0 });
   const [showParticles, setShowParticles] = useState(false);
@@ -99,7 +105,7 @@ export default function PointsAnimation({ newPoints, onComplete, targetRef }: Po
           >
             +{newPoints}
           </motion.div>
-          
+
           {showParticles && (
             <div className="absolute inset-0">
               {[...Array(8)].map((_, i) => (

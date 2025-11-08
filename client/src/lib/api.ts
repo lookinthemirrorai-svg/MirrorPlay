@@ -88,7 +88,7 @@ export interface VocalMetricsPayload {
 export async function analyzeText(
   text: string,
   prompt: string,
-  vocalMetrics?: VocalMetricsPayload
+  vocalMetrics?: VocalMetricsPayload,
 ): Promise<ToneAnalysisResponse> {
   const response = await fetch(`${API_BASE}/api/analyze`, {
     method: "POST",
@@ -99,7 +99,9 @@ export async function analyzeText(
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Failed to analyze" }));
+    const error = await response
+      .json()
+      .catch(() => ({ error: "Failed to analyze" }));
     throw new Error(error.error || "Failed to analyze tone");
   }
 
@@ -108,7 +110,7 @@ export async function analyzeText(
 
 export async function getSessions(limit: number = 20): Promise<Session[]> {
   const response = await fetch(`${API_BASE}/api/sessions?limit=${limit}`);
-  
+
   if (!response.ok) {
     throw new Error("Failed to fetch sessions");
   }
@@ -118,7 +120,7 @@ export async function getSessions(limit: number = 20): Promise<Session[]> {
 
 export async function getUserProgress(): Promise<UserProgress> {
   const response = await fetch(`${API_BASE}/api/progress`);
-  
+
   if (!response.ok) {
     throw new Error("Failed to fetch progress");
   }
@@ -126,7 +128,10 @@ export async function getUserProgress(): Promise<UserProgress> {
   return response.json();
 }
 
-export async function generateSpeech(text: string, voice: string = "nova"): Promise<Blob> {
+export async function generateSpeech(
+  text: string,
+  voice: string = "nova",
+): Promise<Blob> {
   const response = await fetch(`${API_BASE}/api/tts`, {
     method: "POST",
     headers: {
@@ -154,7 +159,7 @@ export interface DailyChallenge {
 
 export async function getDailyChallenge(): Promise<DailyChallenge> {
   const response = await fetch(`${API_BASE}/api/daily-challenge`);
-  
+
   if (!response.ok) {
     throw new Error("Failed to fetch daily challenge");
   }
@@ -189,7 +194,9 @@ export async function checkIn(): Promise<CheckInResponse> {
   });
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Failed to check in" }));
+    const error = await response
+      .json()
+      .catch(() => ({ error: "Failed to check in" }));
     throw new Error(error.error || "Failed to check in");
   }
 
@@ -198,7 +205,7 @@ export async function checkIn(): Promise<CheckInResponse> {
 
 export async function getBestSessions(limit: number = 5): Promise<Session[]> {
   const response = await fetch(`${API_BASE}/api/sessions/best?limit=${limit}`);
-  
+
   if (!response.ok) {
     throw new Error("Failed to fetch best sessions");
   }
@@ -206,9 +213,13 @@ export async function getBestSessions(limit: number = 5): Promise<Session[]> {
   return response.json();
 }
 
-export async function getFavoriteSessions(limit: number = 20): Promise<Session[]> {
-  const response = await fetch(`${API_BASE}/api/sessions/favorites?limit=${limit}`);
-  
+export async function getFavoriteSessions(
+  limit: number = 20,
+): Promise<Session[]> {
+  const response = await fetch(
+    `${API_BASE}/api/sessions/favorites?limit=${limit}`,
+  );
+
   if (!response.ok) {
     throw new Error("Failed to fetch favorite sessions");
   }
@@ -217,15 +228,20 @@ export async function getFavoriteSessions(limit: number = 20): Promise<Session[]
 }
 
 export async function toggleFavorite(sessionId: string): Promise<Session> {
-  const response = await fetch(`${API_BASE}/api/sessions/${sessionId}/favorite`, {
-    method: "PATCH",
-    headers: {
-      "Content-Type": "application/json",
+  const response = await fetch(
+    `${API_BASE}/api/sessions/${sessionId}/favorite`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+      },
     },
-  });
+  );
 
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Failed to toggle favorite" }));
+    const error = await response
+      .json()
+      .catch(() => ({ error: "Failed to toggle favorite" }));
     throw new Error(error.error || "Failed to toggle favorite");
   }
 

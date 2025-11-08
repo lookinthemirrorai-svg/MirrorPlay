@@ -72,7 +72,7 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
   const skinHighlight = "#FFDFC9";
 
   return (
-    <div 
+    <div
       className={`flex items-center justify-center ${className}`}
       data-testid="avatar-container"
     >
@@ -113,7 +113,7 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
               <stop offset="70%" stopColor={skinTone} />
               <stop offset="100%" stopColor={skinShadow} />
             </radialGradient>
-            
+
             {/* Gradient for neck shadow */}
             <linearGradient id="neckGradient" x1="0%" y1="0%" x2="0%" y2="100%">
               <stop offset="0%" stopColor={skinShadow} />
@@ -122,8 +122,16 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
 
             {/* Soft glow effect */}
             <radialGradient id="avatarGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stopColor="hsl(var(--mirror-glow))" stopOpacity="0.3" />
-              <stop offset="100%" stopColor="hsl(var(--mirror-glow-secondary))" stopOpacity="0.1" />
+              <stop
+                offset="0%"
+                stopColor="hsl(var(--mirror-glow))"
+                stopOpacity="0.3"
+              />
+              <stop
+                offset="100%"
+                stopColor="hsl(var(--mirror-glow-secondary))"
+                stopOpacity="0.1"
+              />
             </radialGradient>
           </defs>
 
@@ -149,22 +157,10 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
           />
 
           {/* Shoulders */}
-          <ellipse
-            cx="100"
-            cy="190"
-            rx="60"
-            ry="25"
-            fill={skinShadow}
-          />
+          <ellipse cx="100" cy="190" rx="60" ry="25" fill={skinShadow} />
 
           {/* Hair (back layer) */}
-          <ellipse
-            cx="100"
-            cy="55"
-            rx="68"
-            ry="60"
-            fill="#5A3E2B"
-          />
+          <ellipse cx="100" cy="55" rx="68" ry="60" fill="#5A3E2B" />
 
           {/* Face - main shape */}
           <ellipse
@@ -234,9 +230,10 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
             strokeWidth="3"
             strokeLinecap="round"
             animate={{
-              d: state === "listening" 
-                ? "M 60 73 Q 70 71 80 73"
-                : "M 60 75 Q 70 73 80 75"
+              d:
+                state === "listening"
+                  ? "M 60 73 Q 70 71 80 73"
+                  : "M 60 75 Q 70 73 80 75",
             }}
             transition={{ duration: 0.2 }}
           />
@@ -247,9 +244,10 @@ export default function Avatar({ state, className = "" }: AvatarProps) {
             strokeWidth="3"
             strokeLinecap="round"
             animate={{
-              d: state === "listening"
-                ? "M 120 73 Q 130 71 140 73"
-                : "M 120 75 Q 130 73 140 75"
+              d:
+                state === "listening"
+                  ? "M 120 73 Q 130 71 140 73"
+                  : "M 120 75 Q 130 73 140 75",
             }}
             transition={{ duration: 0.2 }}
           />

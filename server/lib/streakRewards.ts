@@ -17,10 +17,10 @@ const MILESTONE_REWARDS: Record<number, MilestoneReward> = {
 
 export function calculateStreakReward(
   currentStreak: number,
-  milestone: number | null
+  milestone: number | null,
 ): StreakReward {
   const baseBonus = 10;
-  const dailyPP = Math.min(baseBonus + (currentStreak * 2), 50);
+  const dailyPP = Math.min(baseBonus + currentStreak * 2, 50);
 
   const reward: StreakReward = {
     dailyPP,

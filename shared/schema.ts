@@ -1,12 +1,25 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, integer, timestamp, real, index, json, unique, boolean } from "drizzle-orm/pg-core";
+import {
+  pgTable,
+  text,
+  varchar,
+  integer,
+  timestamp,
+  real,
+  index,
+  json,
+  unique,
+  boolean,
+} from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
 
 // Unified Users table - supports both web and mobile auth
 export const users = pgTable("users", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   username: text("username").unique(),
   password: text("password"),
   email: text("email").unique(),
@@ -16,19 +29,29 @@ export const users = pgTable("users", {
 });
 
 export const profiles = pgTable("profiles", {
-  userId: varchar("user_id").primaryKey().notNull().references(() => users.id),
+  userId: varchar("user_id")
+    .primaryKey()
+    .notNull()
+    .references(() => users.id),
   avatar: text("avatar"),
   timezone: text("timezone"),
 });
 
 export const wallets = pgTable("wallets", {
-  userId: varchar("user_id").primaryKey().notNull().references(() => users.id),
+  userId: varchar("user_id")
+    .primaryKey()
+    .notNull()
+    .references(() => users.id),
   balance: integer("balance").notNull().default(0),
 });
 
 export const ledgers = pgTable("ledgers", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
   delta: integer("delta").notNull(),
   reason: text("reason").notNull(),
   refId: text("ref_id"),
@@ -36,14 +59,19 @@ export const ledgers = pgTable("ledgers", {
 });
 
 export const streaks = pgTable("streaks", {
-  userId: varchar("user_id").primaryKey().notNull().references(() => users.id),
+  userId: varchar("user_id")
+    .primaryKey()
+    .notNull()
+    .references(() => users.id),
   current: integer("current").notNull().default(0),
   best: integer("best").notNull().default(0),
   lastCheckin: timestamp("last_checkin"),
 });
 
 export const challenges = pgTable("challenges", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   type: text("type").notNull(),
   prompt: text("prompt").notNull(),
   rubricId: text("rubric_id"),
@@ -52,9 +80,15 @@ export const challenges = pgTable("challenges", {
 });
 
 export const submissions = pgTable("submissions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
-  challengeId: varchar("challenge_id").notNull().references(() => challenges.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
+  challengeId: varchar("challenge_id")
+    .notNull()
+    .references(() => challenges.id),
   mode: text("mode").notNull(),
   calm: integer("calm").notNull().default(0),
   empathy: integer("empathy").notNull().default(0),
@@ -64,9 +98,15 @@ export const submissions = pgTable("submissions", {
 });
 
 export const gifts = pgTable("gifts", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  senderId: varchar("sender_id").notNull().references(() => users.id),
-  receiverId: varchar("receiver_id").notNull().references(() => users.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  senderId: varchar("sender_id")
+    .notNull()
+    .references(() => users.id),
+  receiverId: varchar("receiver_id")
+    .notNull()
+    .references(() => users.id),
   kind: text("kind").notNull(),
   message: text("message"),
   costPP: integer("cost_pp").notNull(),
@@ -75,29 +115,49 @@ export const gifts = pgTable("gifts", {
 });
 
 export const circles = pgTable("circles", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   name: text("name").notNull(),
-  ownerId: varchar("owner_id").notNull().references(() => users.id),
+  ownerId: varchar("owner_id")
+    .notNull()
+    .references(() => users.id),
 });
 
-export const circleMembers = pgTable("circle_members", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  circleId: varchar("circle_id").notNull().references(() => circles.id),
-  userId: varchar("user_id").notNull().references(() => users.id),
-}, (table) => ({
-  uniqueCircleUser: unique().on(table.circleId, table.userId),
-}));
+export const circleMembers = pgTable(
+  "circle_members",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    circleId: varchar("circle_id")
+      .notNull()
+      .references(() => circles.id),
+    userId: varchar("user_id")
+      .notNull()
+      .references(() => users.id),
+  },
+  (table) => ({
+    uniqueCircleUser: unique().on(table.circleId, table.userId),
+  }),
+);
 
 export const leaderboards = pgTable("leaderboards", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
   weekStart: timestamp("week_start").notNull(),
   metric: text("metric").notNull(),
   rankData: json("rank_data").notNull(),
 });
 
 export const subscriptions = pgTable("subscriptions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
   stripeSubId: text("stripe_sub_id"),
   tier: text("tier").notNull().default("free"),
   status: text("status").notNull().default("inactive"),
@@ -106,8 +166,12 @@ export const subscriptions = pgTable("subscriptions", {
 
 // Voice coaching tables (existing)
 export const sessions = pgTable("sessions", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
   prompt: text("prompt"),
   text: text("text").notNull(),
   tone: text("tone").notNull(),
@@ -119,31 +183,47 @@ export const sessions = pgTable("sessions", {
 });
 
 export const userProgress = pgTable("user_progress", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  userId: varchar("user_id").notNull().references(() => users.id),
+  id: varchar("id")
+    .primaryKey()
+    .default(sql`gen_random_uuid()`),
+  userId: varchar("user_id")
+    .notNull()
+    .references(() => users.id),
   totalPractices: integer("total_practices").default(0).notNull(),
   totalPoints: integer("total_points").default(0).notNull(),
   badges: text("badges").array().default([]).notNull(),
   lastPracticeDate: timestamp("last_practice_date"),
+  activeBoosts: json("active_boosts").default({
+    growthBoost: { active: false, sessionsRemaining: 0 },
+    reflectionGem: { active: false, expiresAt: null },
+  }),
 });
 
-export const vocalMetrics = pgTable("vocal_metrics", {
-  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
-  sessionId: varchar("session_id").notNull().references(() => sessions.id, { onDelete: "cascade" }),
-  avgPitch: real("avg_pitch").notNull(),
-  minPitch: real("min_pitch"),
-  maxPitch: real("max_pitch"),
-  pitchVariance: real("pitch_variance"),
-  avgVolume: real("avg_volume").notNull(),
-  minVolume: real("min_volume"),
-  maxVolume: real("max_volume"),
-  speakingRate: real("speaking_rate").notNull(),
-  deviceInfo: text("device_info"),
-  confidenceScore: real("confidence_score"),
-  createdAt: timestamp("created_at").defaultNow().notNull(),
-}, (table) => ({
-  sessionIdIdx: index("vocal_metrics_session_id_idx").on(table.sessionId),
-}));
+export const vocalMetrics = pgTable(
+  "vocal_metrics",
+  {
+    id: varchar("id")
+      .primaryKey()
+      .default(sql`gen_random_uuid()`),
+    sessionId: varchar("session_id")
+      .notNull()
+      .references(() => sessions.id, { onDelete: "cascade" }),
+    avgPitch: real("avg_pitch").notNull(),
+    minPitch: real("min_pitch"),
+    maxPitch: real("max_pitch"),
+    pitchVariance: real("pitch_variance"),
+    avgVolume: real("avg_volume").notNull(),
+    minVolume: real("min_volume"),
+    maxVolume: real("max_volume"),
+    speakingRate: real("speaking_rate").notNull(),
+    deviceInfo: text("device_info"),
+    confidenceScore: real("confidence_score"),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    sessionIdIdx: index("vocal_metrics_session_id_idx").on(table.sessionId),
+  }),
+);
 
 // Insert schemas
 export const insertUserSchema = createInsertSchema(users).omit({

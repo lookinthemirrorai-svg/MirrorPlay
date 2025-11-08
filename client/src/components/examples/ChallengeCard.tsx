@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import ChallengeCard from '../ChallengeCard';
-import { Button } from '../ui/button';
+import { useState } from "react";
+import ChallengeCard from "../ChallengeCard";
+import { Button } from "../ui/button";
 
 export default function ChallengeCardExample() {
   const [avatarEnabled, setAvatarEnabled] = useState(true);
@@ -9,7 +9,7 @@ export default function ChallengeCardExample() {
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
-        <Button 
+        <Button
           size="sm"
           variant={avatarEnabled ? "default" : "outline"}
           onClick={() => setAvatarEnabled(!avatarEnabled)}
@@ -17,7 +17,7 @@ export default function ChallengeCardExample() {
         >
           {avatarEnabled ? "Hide" : "Show"} Avatar
         </Button>
-        <Button 
+        <Button
           size="sm"
           variant={isListening ? "default" : "outline"}
           onClick={() => setIsListening(!isListening)}
@@ -27,7 +27,7 @@ export default function ChallengeCardExample() {
           {isListening ? "Stop" : "Start"} Listening
         </Button>
       </div>
-      <ChallengeCard 
+      <ChallengeCard
         prompt="Describe how you feel when someone interrupts you during an important conversation."
         scenario="Workplace Communication"
         enableAvatar={avatarEnabled}

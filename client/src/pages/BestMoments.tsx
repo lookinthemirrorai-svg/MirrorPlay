@@ -16,17 +16,17 @@ export default function BestMoments() {
   const [removingIds, setRemovingIds] = useState<Set<string>>(new Set());
 
   const { data: bestSessions, isLoading } = useQuery({
-    queryKey: ['/api/sessions/favorites'],
+    queryKey: ["/api/sessions/favorites"],
     queryFn: () => getFavoriteSessions(20),
   });
 
   const handleRemoveFavorite = async (sessionId: string) => {
-    setRemovingIds(prev => new Set(prev).add(sessionId));
+    setRemovingIds((prev) => new Set(prev).add(sessionId));
     try {
       await toggleFavorite(sessionId);
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions/favorites'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/sessions'] });
-      
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions/favorites"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
+
       toast({
         title: "Removed from favorites",
         description: "This moment has been removed from your collection.",
@@ -38,7 +38,7 @@ export default function BestMoments() {
         variant: "destructive",
       });
     } finally {
-      setRemovingIds(prev => {
+      setRemovingIds((prev) => {
         const updated = new Set(prev);
         updated.delete(sessionId);
         return updated;
@@ -53,7 +53,9 @@ export default function BestMoments() {
     return "text-muted-foreground";
   };
 
-  const getScoreBadgeVariant = (score: number): "default" | "secondary" | "outline" => {
+  const getScoreBadgeVariant = (
+    score: number,
+  ): "default" | "secondary" | "outline" => {
     if (score >= 90) return "default";
     if (score >= 75) return "secondary";
     return "outline";
@@ -100,7 +102,8 @@ export default function BestMoments() {
             <Heart className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
             <h2 className="text-xl font-semibold mb-2">No saved moments yet</h2>
             <p className="text-muted-foreground">
-              Save your favorite practice moments by clicking the heart icon during or after a session!
+              Save your favorite practice moments by clicking the heart icon
+              during or after a session!
             </p>
           </motion.div>
         )}
@@ -144,16 +147,23 @@ export default function BestMoments() {
                     <div className="flex items-center gap-4">
                       <div className="flex items-center gap-2">
                         <TrendingUp className="w-4 h-4 text-muted-foreground" />
-                        <span className={`text-3xl font-bold ${getScoreColor(session.score)}`}>
+                        <span
+                          className={`text-3xl font-bold ${getScoreColor(session.score)}`}
+                        >
                           {session.score}
                         </span>
-                        <span className="text-sm text-muted-foreground">points</span>
+                        <span className="text-sm text-muted-foreground">
+                          points
+                        </span>
                       </div>
                     </div>
 
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
                       <Calendar className="w-4 h-4" />
-                      {format(new Date(session.createdAt), "MMM d, yyyy 'at' h:mm a")}
+                      {format(
+                        new Date(session.createdAt),
+                        "MMM d, yyyy 'at' h:mm a",
+                      )}
                     </div>
 
                     {session.text && (

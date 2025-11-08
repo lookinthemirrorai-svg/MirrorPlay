@@ -1,4 +1,4 @@
-import { 
+import {
   type User,
   type InsertUser,
   type Wallet,
@@ -20,9 +20,9 @@ import {
   challenges,
   submissions,
   gifts,
-} from '../../../shared/schema.js';
-import { db } from './db.js';
-import { eq, desc, or } from 'drizzle-orm';
+} from "../../../shared/schema.js";
+import { db } from "./db.js";
+import { eq, desc, or } from "drizzle-orm";
 
 export class Storage {
   // User methods
@@ -32,7 +32,10 @@ export class Storage {
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.username, username));
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(eq(users.username, username));
     return user || undefined;
   }
 
@@ -44,12 +47,12 @@ export class Storage {
   async ensureUserExists(userIdOrUsername: string): Promise<User> {
     // First, try to find by ID
     let user = await this.getUser(userIdOrUsername);
-    
+
     if (!user) {
       // If not found by ID, try by username
       user = await this.getUserByUsername(userIdOrUsername);
     }
-    
+
     if (!user) {
       // Create user if not found
       user = await this.createUser({
@@ -59,33 +62,39 @@ export class Storage {
         handle: null,
       });
     }
-    
+
     return user;
   }
   // Wallet methods
   async getWallet(userId: string): Promise<Wallet | undefined> {
-    const [wallet] = await db.select().from(wallets).where(eq(wallets.userId, userId));
+    const [wallet] = await db
+      .select()
+      .from(wallets)
+      .where(eq(wallets.userId, userId));
     return wallet || undefined;
   }
 
   async createWallet(userId: string): Promise<Wallet> {
-    const [wallet] = await db.insert(wallets).values({ userId, balance: 0 }).returning();
+    const [wallet] = await db
+      .insert(wallets)
+      .values({ userId, balance: 0 })
+      .returning();
     return wallet;
   }
 
   async updateWallet(userId: string, balance: number): Promise<Wallet> {
     let wallet = await this.getWallet(userId);
-    
+
     if (!wallet) {
       wallet = await this.createWallet(userId);
     }
-    
+
     const [updated] = await db
       .update(wallets)
       .set({ balance })
       .where(eq(wallets.userId, userId))
       .returning();
-      
+
     return updated;
   }
 
@@ -95,7 +104,10 @@ export class Storage {
     return ledger;
   }
 
-  async getLedgerHistory(userId: string, limit: number = 50): Promise<Ledger[]> {
+  async getLedgerHistory(
+    userId: string,
+    limit: number = 50,
+  ): Promise<Ledger[]> {
     return await db
       .select()
       .from(ledgers)
@@ -106,33 +118,42 @@ export class Storage {
 
   // Streak methods
   async getStreak(userId: string): Promise<Streak | undefined> {
-    const [streak] = await db.select().from(streaks).where(eq(streaks.userId, userId));
+    const [streak] = await db
+      .select()
+      .from(streaks)
+      .where(eq(streaks.userId, userId));
     return streak || undefined;
   }
 
   async createStreak(userId: string): Promise<Streak> {
-    const [streak] = await db.insert(streaks).values({ 
-      userId, 
-      current: 0, 
-      best: 0,
-      lastCheckin: null
-    }).returning();
+    const [streak] = await db
+      .insert(streaks)
+      .values({
+        userId,
+        current: 0,
+        best: 0,
+        lastCheckin: null,
+      })
+      .returning();
     return streak;
   }
 
-  async updateStreak(userId: string, updates: Partial<InsertStreak>): Promise<Streak> {
+  async updateStreak(
+    userId: string,
+    updates: Partial<InsertStreak>,
+  ): Promise<Streak> {
     let streak = await this.getStreak(userId);
-    
+
     if (!streak) {
       streak = await this.createStreak(userId);
     }
-    
+
     const [updated] = await db
       .update(streaks)
       .set(updates)
       .where(eq(streaks.userId, userId))
       .returning();
-      
+
     return updated;
   }
 
@@ -143,7 +164,10 @@ export class Storage {
   }
 
   async getChallenge(id: string): Promise<Challenge | undefined> {
-    const [challenge] = await db.select().from(challenges).where(eq(challenges.id, id));
+    const [challenge] = await db
+      .select()
+      .from(challenges)
+      .where(eq(challenges.id, id));
     return challenge || undefined;
   }
 
@@ -157,11 +181,17 @@ export class Storage {
 
   // Submission methods
   async createSubmission(submission: InsertSubmission): Promise<Submission> {
-    const [created] = await db.insert(submissions).values(submission).returning();
+    const [created] = await db
+      .insert(submissions)
+      .values(submission)
+      .returning();
     return created;
   }
 
-  async getSubmissions(userId: string, limit: number = 20): Promise<Submission[]> {
+  async getSubmissions(
+    userId: string,
+    limit: number = 20,
+  ): Promise<Submission[]> {
     return await db
       .select()
       .from(submissions)

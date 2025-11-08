@@ -10,7 +10,10 @@ interface VoiceRecorderProps {
   onRecordingStateChange?: (isRecording: boolean) => void;
 }
 
-export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChange }: VoiceRecorderProps) {
+export default function VoiceRecorder({
+  onTranscriptChange,
+  onRecordingStateChange,
+}: VoiceRecorderProps) {
   const [isRecording, setIsRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [interimTranscript, setInterimTranscript] = useState("");
@@ -20,13 +23,16 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
 
   useEffect(() => {
     // Check if browser supports Speech Recognition
-    const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-    
+    const SpeechRecognition =
+      (window as any).SpeechRecognition ||
+      (window as any).webkitSpeechRecognition;
+
     if (!SpeechRecognition) {
       setIsSupported(false);
       toast({
         title: "Voice Input Not Supported",
-        description: "Your browser doesn't support voice recognition. Please use Chrome or Edge.",
+        description:
+          "Your browser doesn't support voice recognition. Please use Chrome or Edge.",
         variant: "destructive",
       });
       return;
@@ -35,16 +41,16 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
     const recognition = new SpeechRecognition();
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    recognition.lang = "en-US";
 
     recognition.onresult = (event: any) => {
-      let interim = '';
-      let final = '';
+      let interim = "";
+      let final = "";
 
       for (let i = event.resultIndex; i < event.results.length; i++) {
         const transcriptPart = event.results[i][0].transcript;
         if (event.results[i].isFinal) {
-          final += transcriptPart + ' ';
+          final += transcriptPart + " ";
         } else {
           interim += transcriptPart;
         }
@@ -54,22 +60,22 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
         const newTranscript = transcript + final;
         setTranscript(newTranscript);
         onTranscriptChange(newTranscript);
-        setInterimTranscript('');
+        setInterimTranscript("");
       } else if (interim) {
         setInterimTranscript(interim);
       }
     };
 
     recognition.onerror = (event: any) => {
-      console.error('Speech recognition error:', event.error);
-      
-      if (event.error === 'not-allowed') {
+      console.error("Speech recognition error:", event.error);
+
+      if (event.error === "not-allowed") {
         toast({
           title: "Microphone Permission Denied",
           description: "Please allow microphone access to use voice input.",
           variant: "destructive",
         });
-      } else if (event.error === 'no-speech') {
+      } else if (event.error === "no-speech") {
         // Silent, let user retry
       } else {
         toast({
@@ -78,7 +84,7 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
           variant: "destructive",
         });
       }
-      
+
       setIsRecording(false);
       onRecordingStateChange?.(false);
     };
@@ -89,7 +95,7 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
         try {
           recognition.start();
         } catch (e) {
-          console.error('Failed to restart recognition:', e);
+          console.error("Failed to restart recognition:", e);
           setIsRecording(false);
           onRecordingStateChange?.(false);
         }
@@ -109,14 +115,14 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
     if (!isSupported || !recognitionRef.current) return;
 
     try {
-      setTranscript('');
-      setInterimTranscript('');
-      onTranscriptChange('');
+      setTranscript("");
+      setInterimTranscript("");
+      onTranscriptChange("");
       recognitionRef.current.start();
       setIsRecording(true);
       onRecordingStateChange?.(true);
     } catch (error) {
-      console.error('Failed to start recording:', error);
+      console.error("Failed to start recording:", error);
       toast({
         title: "Recording Error",
         description: "Could not start voice recording. Please try again.",
@@ -134,16 +140,17 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
   };
 
   const clearTranscript = () => {
-    setTranscript('');
-    setInterimTranscript('');
-    onTranscriptChange('');
+    setTranscript("");
+    setInterimTranscript("");
+    onTranscriptChange("");
   };
 
   if (!isSupported) {
     return (
       <Card>
         <CardContent className="p-6 text-center text-muted-foreground">
-          Voice input is not supported in your browser. Please use Chrome or Edge, or type your response instead.
+          Voice input is not supported in your browser. Please use Chrome or
+          Edge, or type your response instead.
         </CardContent>
       </Card>
     );
@@ -219,10 +226,15 @@ export default function VoiceRecorder({ onTranscriptChange, onRecordingStateChan
             >
               <div className="text-sm leading-relaxed">
                 <span className="text-foreground">{transcript}</span>
-                <span className="text-muted-foreground italic">{interimTranscript}</span>
+                <span className="text-muted-foreground italic">
+                  {interimTranscript}
+                </span>
               </div>
               <div className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-                <span>{transcript.length + interimTranscript.length} / 500 characters</span>
+                <span>
+                  {transcript.length + interimTranscript.length} / 500
+                  characters
+                </span>
                 {transcript && !isRecording && (
                   <Button
                     size="sm"

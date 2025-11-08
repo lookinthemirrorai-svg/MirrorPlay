@@ -4,14 +4,23 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import ChallengeCard from "@/components/ChallengeCard";
-import EnhancedVoiceRecorder, { type RecordingResult } from "@/components/EnhancedVoiceRecorder";
+import EnhancedVoiceRecorder, {
+  type RecordingResult,
+} from "@/components/EnhancedVoiceRecorder";
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import MirrorBackground from "@/components/MirrorBackground";
 import MoodWheel from "@/components/MoodWheel";
+import ActiveBoosts from "@/components/ActiveBoosts";
 import { Sparkles, BookOpen, MessageCircle, Clock } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { analyzeText, getUserProgress, getDailyChallenge, type UserProgress, type DailyChallenge } from "@/lib/api";
+import {
+  analyzeText,
+  getUserProgress,
+  getDailyChallenge,
+  type UserProgress,
+  type DailyChallenge,
+} from "@/lib/api";
 import { useToast } from "@/hooks/use-toast";
 
 type PracticeState = "idle" | "responding" | "analyzing" | "results";
@@ -19,11 +28,12 @@ type ModeType = "text" | "avatar";
 
 export default function Home() {
   const [practiceState, setPracticeState] = useState<PracticeState>("idle");
-  const [recordingResult, setRecordingResult] = useState<RecordingResult | null>(null);
-  const [results, setResults] = useState<{ 
-    tone: string; 
-    score: number; 
-    tips: string[]; 
+  const [recordingResult, setRecordingResult] =
+    useState<RecordingResult | null>(null);
+  const [results, setResults] = useState<{
+    tone: string;
+    score: number;
+    tips: string[];
     explanation: string;
     exampleResponses?: string[];
     vocalMetrics?: {
@@ -54,15 +64,19 @@ export default function Home() {
   } | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
-  const [dailyChallenge, setDailyChallenge] = useState<DailyChallenge | null>(null);
+  const [dailyChallenge, setDailyChallenge] = useState<DailyChallenge | null>(
+    null,
+  );
   const [currentPrompt, setCurrentPrompt] = useState<string>("");
   const [timeUntilReset, setTimeUntilReset] = useState<string>("");
   const [wheelAnimationComplete, setWheelAnimationComplete] = useState(false);
   const [mode, setMode] = useState<ModeType>(() => {
     const saved = localStorage.getItem("mirrorPlayMode");
-    return (saved === "avatar" || saved === "text") ? saved : "text";
+    return saved === "avatar" || saved === "text" ? saved : "text";
   });
   const [isRecording, setIsRecording] = useState(false);
+  const [boostActive, setBoostActive] = useState(false);
+  const [boostInfo, setBoostInfo] = useState<{ multiplier: number; sessionsRemaining: number } | null>(null);
   const { toast } = useToast();
 
   useEffect(() => {
@@ -89,7 +103,7 @@ export default function Home() {
 
       const hours = Math.floor(diff / (1000 * 60 * 60));
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
-      
+
       setTimeUntilReset(`${hours}h ${minutes}m`);
     };
 
@@ -122,7 +136,8 @@ export default function Home() {
       console.error("Failed to load progress:", error);
       toast({
         title: "Warning",
-        description: "Could not load your progress stats. They will update after your next practice.",
+        description:
+          "Could not load your progress stats. They will update after your next practice.",
         variant: "default",
       });
     }
@@ -144,21 +159,30 @@ export default function Home() {
       });
       return;
     }
-    
-    console.log('[Home] Recording complete:', { 
-      transcript: result.transcript.substring(0, 50), 
-      vocalMetrics: result.vocalMetrics 
+
+    console.log("[Home] Recording complete:", {
+      transcript: result.transcript.substring(0, 50),
+      vocalMetrics: result.vocalMetrics,
     });
-    
+
     setRecordingResult(result);
     setPracticeState("analyzing");
-    
+
     try {
       // Send vocal metrics to backend for persistence
-      console.log('[Home] Sending to backend:', { vocalMetrics: result.vocalMetrics, prompt: currentPrompt });
-      const response = await analyzeText(result.transcript.trim(), currentPrompt, result.vocalMetrics);
-      console.log('[Home] Backend response:', { vocalMetrics: response.vocalMetrics });
-      
+      console.log("[Home] Sending to backend:", {
+        vocalMetrics: result.vocalMetrics,
+        prompt: currentPrompt,
+      });
+      const response = await analyzeText(
+        result.transcript.trim(),
+        currentPrompt,
+        result.vocalMetrics,
+      );
+      console.log("[Home] Backend response:", {
+        vocalMetrics: response.vocalMetrics,
+      });
+
       // Combine text analysis with vocal metrics and PP data
       const enhancedResults = {
         ...response.result,
@@ -166,7 +190,7 @@ export default function Home() {
         ppEarned: response.ppEarned,
         ppBreakdown: response.ppBreakdown,
       };
-      
+
       setResults(enhancedResults as any);
       setSessionData({
         id: response.session.id,
@@ -175,11 +199,13 @@ export default function Home() {
       });
       setImprovement(response.improvement || null);
       setNewBadges(response.newBadges);
+      setBoostActive(response.boostActive || false);
+      setBoostInfo(response.boostInfo || null);
       setPracticeState("results");
-      
+
       // Reload progress to get updated stats
       await loadProgress();
-      
+
       // Show toast for new badges
       if (response.newBadges.length > 0) {
         toast({
@@ -191,7 +217,8 @@ export default function Home() {
       console.error("Analysis error:", error);
       toast({
         title: "Error",
-        description: error.message || "Failed to analyze your response. Please try again.",
+        description:
+          error.message || "Failed to analyze your response. Please try again.",
         variant: "destructive",
       });
       setPracticeState("responding");
@@ -214,9 +241,12 @@ export default function Home() {
     setMode(checked ? "avatar" : "text");
   };
 
-  const handleCheckIn = async (result: { ppEarned: number; milestone?: { day: number; badge: string; bonus: number } }) => {
+  const handleCheckIn = async (result: {
+    ppEarned: number;
+    milestone?: { day: number; badge: string; bonus: number };
+  }) => {
     await loadProgress();
-    
+
     if (result.milestone) {
       toast({
         title: "🎉 Milestone Achievement!",
@@ -250,6 +280,10 @@ export default function Home() {
           />
         )}
 
+        {progress?.activeBoosts && (
+          <ActiveBoosts activeBoosts={progress.activeBoosts as any} />
+        )}
+
         {dailyChallenge && (
           <motion.div
             initial={{ opacity: 0, scale: 0.9 }}
@@ -260,12 +294,15 @@ export default function Home() {
               selectedCategory={dailyChallenge.challenge.category}
               onAnimationComplete={() => setWheelAnimationComplete(true)}
             />
-            
+
             <Card className="mt-4" data-testid="card-daily-challenge-info">
               <CardContent className="p-4">
                 <div className="flex flex-col md:flex-row items-center justify-between gap-4">
                   <div className="text-center md:text-left">
-                    <h3 className="text-lg font-semibold capitalize" data-testid="text-current-category">
+                    <h3
+                      className="text-lg font-semibold capitalize"
+                      data-testid="text-current-category"
+                    >
                       Today's Focus: {dailyChallenge.challenge.category}
                     </h3>
                     <p className="text-sm text-muted-foreground">
@@ -273,9 +310,15 @@ export default function Home() {
                     </p>
                   </div>
                   {timeUntilReset && (
-                    <div className="flex items-center gap-2 bg-muted px-4 py-2 rounded-md" data-testid="container-countdown">
+                    <div
+                      className="flex items-center gap-2 bg-muted px-4 py-2 rounded-md"
+                      data-testid="container-countdown"
+                    >
                       <Clock className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm font-medium" data-testid="text-time-until-reset">
+                      <span
+                        className="text-sm font-medium"
+                        data-testid="text-time-until-reset"
+                      >
                         New challenge in {timeUntilReset}
                       </span>
                     </div>
@@ -292,7 +335,10 @@ export default function Home() {
               <div className="flex items-center gap-3 flex-1">
                 <div className="flex items-center gap-2">
                   <BookOpen className="w-5 h-5 text-muted-foreground" />
-                  <Label htmlFor="mode-toggle" className="text-base font-medium cursor-pointer">
+                  <Label
+                    htmlFor="mode-toggle"
+                    className="text-base font-medium cursor-pointer"
+                  >
                     Text Mode
                   </Label>
                 </div>
@@ -305,7 +351,10 @@ export default function Home() {
               />
               <div className="flex items-center gap-3 flex-1 justify-end">
                 <div className="flex items-center gap-2">
-                  <Label htmlFor="mode-toggle" className="text-base font-medium cursor-pointer">
+                  <Label
+                    htmlFor="mode-toggle"
+                    className="text-base font-medium cursor-pointer"
+                  >
                     Avatar Mode
                   </Label>
                   <MessageCircle className="w-5 h-5 text-muted-foreground" />
@@ -313,8 +362,8 @@ export default function Home() {
               </div>
             </div>
             <p className="text-sm text-muted-foreground mt-3 text-center">
-              {mode === "text" 
-                ? "Read the prompt silently at your own pace" 
+              {mode === "text"
+                ? "Read the prompt silently at your own pace"
                 : "Prompt will be spoken aloud automatically"}
             </p>
           </CardContent>
@@ -364,7 +413,7 @@ export default function Home() {
                 enableAvatar={mode === "avatar"}
                 isListening={isRecording}
               />
-              <EnhancedVoiceRecorder 
+              <EnhancedVoiceRecorder
                 onRecordingComplete={handleRecordingComplete}
                 onRecordingStart={() => setIsRecording(true)}
                 onRecordingStop={() => setIsRecording(false)}
@@ -385,7 +434,9 @@ export default function Home() {
                 transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
                 className="w-16 h-16 border-4 border-primary border-t-transparent rounded-full"
               />
-              <p className="mt-4 text-muted-foreground">Analyzing your tone...</p>
+              <p className="mt-4 text-muted-foreground">
+                Analyzing your tone...
+              </p>
             </motion.div>
           )}
 
@@ -408,6 +459,8 @@ export default function Home() {
                 createdAt={sessionData.createdAt}
                 ppEarned={results.ppEarned}
                 ppBreakdown={results.ppBreakdown}
+                boostActive={boostActive}
+                boostInfo={boostInfo}
                 onRetry={handleRetry}
                 onContinue={handleContinue}
               />

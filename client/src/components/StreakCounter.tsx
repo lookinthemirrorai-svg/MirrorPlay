@@ -1,7 +1,12 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Flame, Trophy, Star, Check, Zap, Award } from "lucide-react";
-import { motion, useSpring, useTransform, AnimatePresence } from "framer-motion";
+import {
+  motion,
+  useSpring,
+  useTransform,
+  AnimatePresence,
+} from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 import PointsAnimation from "./PointsAnimation";
 import { checkIn } from "@/lib/api";
@@ -12,15 +17,18 @@ interface StreakCounterProps {
   bestStreak?: number;
   totalPractices: number;
   totalPoints: number;
-  onCheckIn?: (result: { ppEarned: number; milestone?: { day: number; badge: string; bonus: number } }) => void;
+  onCheckIn?: (result: {
+    ppEarned: number;
+    milestone?: { day: number; badge: string; bonus: number };
+  }) => void;
 }
 
-export default function StreakCounter({ 
-  currentStreak, 
+export default function StreakCounter({
+  currentStreak,
   bestStreak = 0,
-  totalPractices, 
+  totalPractices,
   totalPoints,
-  onCheckIn 
+  onCheckIn,
 }: StreakCounterProps) {
   const previousPoints = useRef<number>(totalPoints);
   const [showAnimation, setShowAnimation] = useState(false);
@@ -29,10 +37,14 @@ export default function StreakCounter({
   const [isCheckingIn, setIsCheckingIn] = useState(false);
   const [hasCheckedIn, setHasCheckedIn] = useState(false);
   const [showMilestone, setShowMilestone] = useState(false);
-  const [milestoneData, setMilestoneData] = useState<{ day: number; badge: string; bonus: number } | null>(null);
+  const [milestoneData, setMilestoneData] = useState<{
+    day: number;
+    badge: string;
+    bonus: number;
+  } | null>(null);
   const pointsDisplayRef = useRef<HTMLDivElement>(null);
   const { toast } = useToast();
-  
+
   const displayedPoints = useSpring(totalPoints, {
     stiffness: 100,
     damping: 30,
@@ -51,9 +63,9 @@ export default function StreakCounter({
   const handleAnimationComplete = () => {
     setShowAnimation(false);
     setIsCountingUp(true);
-    
+
     displayedPoints.set(totalPoints);
-    
+
     setTimeout(() => {
       setIsCountingUp(false);
     }, 1000);
@@ -65,7 +77,7 @@ export default function StreakCounter({
     setIsCheckingIn(true);
     try {
       const result = await checkIn();
-      
+
       if (result.alreadyCheckedIn) {
         toast({
           title: "Already Checked In Today!",
@@ -76,11 +88,11 @@ export default function StreakCounter({
       }
 
       setHasCheckedIn(true);
-      
+
       if (result.milestone) {
         setMilestoneData(result.milestone);
         setShowMilestone(true);
-        
+
         setTimeout(() => {
           setShowMilestone(false);
         }, 4000);
@@ -88,7 +100,7 @@ export default function StreakCounter({
 
       toast({
         title: "🎉 Check-In Successful!",
-        description: `You earned ${result.ppEarned} PP! ${result.milestone ? `🏆 Milestone: ${result.milestone.badge}!` : ''}`,
+        description: `You earned ${result.ppEarned} PP! ${result.milestone ? `🏆 Milestone: ${result.milestone.badge}!` : ""}`,
       });
 
       if (onCheckIn) {
@@ -108,7 +120,9 @@ export default function StreakCounter({
     }
   };
 
-  const roundedPoints = useTransform(displayedPoints, (latest) => Math.round(latest));
+  const roundedPoints = useTransform(displayedPoints, (latest) =>
+    Math.round(latest),
+  );
 
   return (
     <>
@@ -157,7 +171,7 @@ export default function StreakCounter({
           </motion.div>
         )}
       </AnimatePresence>
-      
+
       <div className="space-y-3">
         <div className="grid grid-cols-3 gap-3">
           <Card className="border-card-border">
@@ -174,7 +188,9 @@ export default function StreakCounter({
                 >
                   {currentStreak}
                 </motion.div>
-                <div className="text-xs text-muted-foreground mt-1">Day Streak</div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Day Streak
+                </div>
                 {bestStreak > 0 && bestStreak > currentStreak && (
                   <div className="text-xs text-muted-foreground mt-1">
                     Best: {bestStreak}
@@ -190,8 +206,15 @@ export default function StreakCounter({
                 <div className="p-2 rounded-full bg-primary/10 mb-2">
                   <Trophy className="w-5 h-5 text-primary" />
                 </div>
-                <div className="text-2xl font-semibold" data-testid="text-total-practices">{totalPractices}</div>
-                <div className="text-xs text-muted-foreground mt-1">Practices</div>
+                <div
+                  className="text-2xl font-semibold"
+                  data-testid="text-total-practices"
+                >
+                  {totalPractices}
+                </div>
+                <div className="text-xs text-muted-foreground mt-1">
+                  Practices
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -204,14 +227,18 @@ export default function StreakCounter({
                 </div>
                 <motion.div
                   ref={pointsDisplayRef}
-                  animate={isCountingUp ? {
-                    scale: [1, 1.2, 1],
-                    textShadow: [
-                      "0 0 0px rgba(234, 179, 8, 0)",
-                      "0 0 20px rgba(234, 179, 8, 0.8)",
-                      "0 0 0px rgba(234, 179, 8, 0)",
-                    ],
-                  } : {}}
+                  animate={
+                    isCountingUp
+                      ? {
+                          scale: [1, 1.2, 1],
+                          textShadow: [
+                            "0 0 0px rgba(234, 179, 8, 0)",
+                            "0 0 20px rgba(234, 179, 8, 0.8)",
+                            "0 0 0px rgba(234, 179, 8, 0)",
+                          ],
+                        }
+                      : {}
+                  }
                   transition={{
                     duration: 0.6,
                     ease: "easeOut",
@@ -219,9 +246,7 @@ export default function StreakCounter({
                   className="text-2xl font-semibold"
                   data-testid="text-total-points"
                 >
-                  <motion.span>
-                    {roundedPoints}
-                  </motion.span>
+                  <motion.span>{roundedPoints}</motion.span>
                 </motion.div>
                 <div className="text-xs text-muted-foreground mt-1">Points</div>
               </div>

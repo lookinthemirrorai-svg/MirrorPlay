@@ -34,10 +34,17 @@ export default function LevelDisplay({
                 Current Level
               </h3>
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-bold" data-testid="text-current-level">
+                <span
+                  className="text-3xl font-bold"
+                  data-testid="text-current-level"
+                >
                   {level}
                 </span>
-                <Badge variant="secondary" className="text-xs" data-testid="badge-level-status">
+                <Badge
+                  variant="secondary"
+                  className="text-xs"
+                  data-testid="badge-level-status"
+                >
                   Level {level}
                 </Badge>
               </div>
@@ -48,7 +55,10 @@ export default function LevelDisplay({
             <h3 className="text-sm font-medium text-muted-foreground">
               Peace Points
             </h3>
-            <p className="text-2xl font-semibold" data-testid="text-current-points">
+            <p
+              className="text-2xl font-semibold"
+              data-testid="text-current-points"
+            >
               {currentPoints.toLocaleString()}
               <span className="text-sm text-muted-foreground ml-1">PP</span>
             </p>
@@ -61,14 +71,17 @@ export default function LevelDisplay({
               <TrendingUp className="w-4 h-4" />
               <span>Progress to Level {level + 1}</span>
             </div>
-            <span className="font-medium" data-testid="text-progress-percentage">
+            <span
+              className="font-medium"
+              data-testid="text-progress-percentage"
+            >
               {progressPercentage}%
             </span>
           </div>
 
           <div className="relative">
-            <Progress 
-              value={progressPercentage} 
+            <Progress
+              value={progressPercentage}
               className="h-3"
               data-testid="progress-level"
             />
@@ -76,9 +89,9 @@ export default function LevelDisplay({
 
           <div className="flex items-center justify-between text-xs text-muted-foreground">
             <span data-testid="text-points-needed">
-              {pointsNeededForNext > 0 
-                ? `${pointsNeededForNext.toLocaleString()} PP needed` 
-                : 'Max level reached!'}
+              {pointsNeededForNext > 0
+                ? `${pointsNeededForNext.toLocaleString()} PP needed`
+                : "Max level reached!"}
             </span>
             <span data-testid="text-next-level-at">
               Next: {nextLevelAt.toLocaleString()} PP

@@ -1,5 +1,11 @@
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Lightbulb } from "lucide-react";
 import VoicePlayer from "./VoicePlayer";
 import Avatar from "./Avatar";
@@ -13,13 +19,13 @@ interface ChallengeCardProps {
   isListening?: boolean;
 }
 
-export default function ChallengeCard({ 
-  prompt, 
-  scenario, 
-  enableVoice = true, 
+export default function ChallengeCard({
+  prompt,
+  scenario,
+  enableVoice = true,
   autoPlayVoice = false,
   enableAvatar = false,
-  isListening = false
+  isListening = false,
 }: ChallengeCardProps) {
   const [isSpeaking, setIsSpeaking] = useState(false);
 
@@ -45,8 +51,8 @@ export default function ChallengeCard({
                 )}
               </div>
               {enableVoice && (
-                <VoicePlayer 
-                  text={prompt} 
+                <VoicePlayer
+                  text={prompt}
                   autoPlay={autoPlayVoice}
                   onPlayStart={() => setIsSpeaking(true)}
                   onPlayEnd={() => setIsSpeaking(false)}
@@ -58,7 +64,10 @@ export default function ChallengeCard({
       </CardHeader>
       <CardContent>
         {enableAvatar && (
-          <div className="flex justify-center mb-6" data-testid="avatar-section">
+          <div
+            className="flex justify-center mb-6"
+            data-testid="avatar-section"
+          >
             <Avatar state={getAvatarState()} />
           </div>
         )}

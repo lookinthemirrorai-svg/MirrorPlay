@@ -15,16 +15,18 @@ import type { AvatarCustomization } from "@/components/AvatarCustomization";
  * @param prompt - Description of desired avatar appearance
  * @returns Base64 image data (stored locally only)
  */
-export async function generateAvatarFromPrompt(prompt: string): Promise<string> {
+export async function generateAvatarFromPrompt(
+  prompt: string,
+): Promise<string> {
   // TODO: Implement AI image generation
   // Options:
   // 1. Use OpenAI DALL-E via Replit integration
   // 2. Use Stable Diffusion API
   // 3. Use on-device avatar generation for maximum privacy
-  
+
   // For now, return placeholder
-  console.log('Avatar generation requested for:', prompt);
-  throw new Error('Avatar generation not yet implemented');
+  console.log("Avatar generation requested for:", prompt);
+  throw new Error("Avatar generation not yet implemented");
 }
 
 /**
@@ -33,18 +35,20 @@ export async function generateAvatarFromPrompt(prompt: string): Promise<string> 
  * @param imageData - Base64 image from user's device
  * @returns Processed avatar data (stored locally)
  */
-export async function processSelfieTOAvatar(imageData: string): Promise<string> {
+export async function processSelfieTOAvatar(
+  imageData: string,
+): Promise<string> {
   // TODO: Implement client-side image processing
   // Options:
   // 1. Use canvas API to extract facial features
   // 2. Apply stylization filters
   // 3. Create SVG avatar from photo analysis
-  
+
   // CRITICAL: All processing must happen client-side
   // No uploading of user photos to servers
-  
-  console.log('Selfie processing requested (client-side only)');
-  throw new Error('Selfie processing not yet implemented');
+
+  console.log("Selfie processing requested (client-side only)");
+  throw new Error("Selfie processing not yet implemented");
 }
 
 /**
@@ -89,10 +93,10 @@ export function applyAvatarCustomization(customization: AvatarCustomization) {
  * Privacy function: Clear all avatar data from device
  */
 export function deleteAllAvatarData() {
-  localStorage.removeItem('mirrorplay_avatar_customization');
-  localStorage.removeItem('mirrorplay_avatar_image');
+  localStorage.removeItem("mirrorplay_avatar_customization");
+  localStorage.removeItem("mirrorplay_avatar_image");
   // Clear IndexedDB if used in future
-  console.log('All avatar data cleared from device');
+  console.log("All avatar data cleared from device");
 }
 
 /**
@@ -101,13 +105,13 @@ export function deleteAllAvatarData() {
  */
 export function validateImageData(data: string): boolean {
   // Check if valid base64 image
-  if (!data.startsWith('data:image/')) {
+  if (!data.startsWith("data:image/")) {
     return false;
   }
-  
+
   // Check file size (max 5MB for privacy/performance)
   const sizeInBytes = (data.length * 3) / 4;
   const maxSizeInBytes = 5 * 1024 * 1024; // 5MB
-  
+
   return sizeInBytes <= maxSizeInBytes;
 }

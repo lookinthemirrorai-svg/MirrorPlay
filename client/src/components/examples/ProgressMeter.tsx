@@ -1,4 +1,4 @@
-import ProgressMeter from '../ProgressMeter';
+import ProgressMeter from "../ProgressMeter";
 
 export default function ProgressMeterExample() {
   return (

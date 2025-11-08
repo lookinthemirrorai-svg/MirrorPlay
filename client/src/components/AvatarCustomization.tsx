@@ -6,11 +6,23 @@
 export const AVATAR_CUSTOMIZATION_ENABLED = false;
 
 import { useState } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Camera, Sparkles, Lock, AlertTriangle } from "lucide-react";
@@ -47,17 +59,19 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
     if (!file) return;
 
     // Security check 1: Only allow image files
-    if (!file.type.startsWith('image/')) {
-      alert('Security Error: Please upload an image file only');
-      e.target.value = ''; // Clear the input
+    if (!file.type.startsWith("image/")) {
+      alert("Security Error: Please upload an image file only");
+      e.target.value = ""; // Clear the input
       return;
     }
 
     // Security check 2: File size limit (5MB max for privacy/performance)
     const maxSizeInBytes = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSizeInBytes) {
-      alert('Security Error: File size must be under 5MB. Please choose a smaller image.');
-      e.target.value = ''; // Clear the input
+      alert(
+        "Security Error: File size must be under 5MB. Please choose a smaller image.",
+      );
+      e.target.value = ""; // Clear the input
       return;
     }
 
@@ -65,11 +79,13 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
     const reader = new FileReader();
     reader.onloadend = () => {
       const base64 = reader.result as string;
-      
+
       // Security check 3: Validate base64 image data
       if (!validateImageData(base64)) {
-        alert('Security Error: Invalid image data. Please try a different image.');
-        e.target.value = ''; // Clear the input
+        alert(
+          "Security Error: Invalid image data. Please try a different image.",
+        );
+        e.target.value = ""; // Clear the input
         setSelfieFile(null);
         return;
       }
@@ -77,26 +93,29 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
       // All security checks passed
       setShowPrivacyWarning(true);
       setSelfieFile(file);
-      setCustomization(prev => ({ ...prev, selfieData: base64 }));
+      setCustomization((prev) => ({ ...prev, selfieData: base64 }));
     };
-    
+
     reader.onerror = () => {
-      alert('Error reading file. Please try again.');
-      e.target.value = ''; // Clear the input
+      alert("Error reading file. Please try again.");
+      e.target.value = ""; // Clear the input
     };
-    
+
     reader.readAsDataURL(file);
   };
 
   const handlePromptGenerate = () => {
     // Future: Call AI image generation API with customPrompt
     // Generated image will be stored locally, not on servers
-    console.log('Generating avatar from prompt:', customPrompt);
+    console.log("Generating avatar from prompt:", customPrompt);
   };
 
   const handleSave = () => {
     // Save to localStorage only (never to server)
-    localStorage.setItem('mirrorplay_avatar_customization', JSON.stringify(customization));
+    localStorage.setItem(
+      "mirrorplay_avatar_customization",
+      JSON.stringify(customization),
+    );
     onSave(customization);
   };
 
@@ -108,7 +127,8 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
           Customize Your Avatar
         </CardTitle>
         <CardDescription>
-          Make your practice coach look like you or whoever makes you feel comfortable
+          Make your practice coach look like you or whoever makes you feel
+          comfortable
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -116,8 +136,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
         <Alert>
           <Lock className="w-4 h-4" />
           <AlertDescription>
-            <strong>Privacy First:</strong> All avatar customization stays on your device. 
-            Photos and custom avatars are stored locally and never uploaded to our servers.
+            <strong>Privacy First:</strong> All avatar customization stays on
+            your device. Photos and custom avatars are stored locally and never
+            uploaded to our servers.
           </AlertDescription>
         </Alert>
 
@@ -153,7 +174,7 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
             onChange={(e) => setCustomPrompt(e.target.value)}
             data-testid="input-avatar-prompt"
           />
-          <Button 
+          <Button
             onClick={handlePromptGenerate}
             disabled={!customPrompt.trim()}
             data-testid="button-generate-avatar"
@@ -168,7 +189,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
             <Label htmlFor="skin-tone">Skin Tone</Label>
             <Select
               value={customization.skinTone}
-              onValueChange={(value: any) => setCustomization(prev => ({ ...prev, skinTone: value }))}
+              onValueChange={(value: any) =>
+                setCustomization((prev) => ({ ...prev, skinTone: value }))
+              }
             >
               <SelectTrigger id="skin-tone" data-testid="select-skin-tone">
                 <SelectValue />
@@ -187,7 +210,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
             <Label htmlFor="hair-color">Hair Color</Label>
             <Select
               value={customization.hairColor}
-              onValueChange={(value: any) => setCustomization(prev => ({ ...prev, hairColor: value }))}
+              onValueChange={(value: any) =>
+                setCustomization((prev) => ({ ...prev, hairColor: value }))
+              }
             >
               <SelectTrigger id="hair-color" data-testid="select-hair-color">
                 <SelectValue />
@@ -207,7 +232,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
             <Label htmlFor="hair-style">Hair Style</Label>
             <Select
               value={customization.hairStyle}
-              onValueChange={(value: any) => setCustomization(prev => ({ ...prev, hairStyle: value }))}
+              onValueChange={(value: any) =>
+                setCustomization((prev) => ({ ...prev, hairStyle: value }))
+              }
             >
               <SelectTrigger id="hair-style" data-testid="select-hair-style">
                 <SelectValue />
@@ -225,7 +252,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
             <Label htmlFor="eye-color">Eye Color</Label>
             <Select
               value={customization.eyeColor}
-              onValueChange={(value: any) => setCustomization(prev => ({ ...prev, eyeColor: value }))}
+              onValueChange={(value: any) =>
+                setCustomization((prev) => ({ ...prev, eyeColor: value }))
+              }
             >
               <SelectTrigger id="eye-color" data-testid="select-eye-color">
                 <SelectValue />
@@ -242,8 +271,8 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
         </div>
 
         {/* Save Button */}
-        <Button 
-          onClick={handleSave} 
+        <Button
+          onClick={handleSave}
           className="w-full"
           data-testid="button-save-customization"
         >
@@ -252,8 +281,9 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
 
         {/* Security Note */}
         <p className="text-xs text-muted-foreground text-center">
-          Your avatar is stored in your browser's local storage and never synced to the cloud. 
-          This ensures your privacy and prevents anyone from sharing avatars based on real people.
+          Your avatar is stored in your browser's local storage and never synced
+          to the cloud. This ensures your privacy and prevents anyone from
+          sharing avatars based on real people.
         </p>
       </CardContent>
     </Card>
@@ -262,11 +292,13 @@ function AvatarCustomization({ onSave }: AvatarCustomizationProps) {
 
 // Export with feature flag protection
 // Component will throw error if used before feature is enabled
-export default function AvatarCustomizationWrapper(props: AvatarCustomizationProps) {
+export default function AvatarCustomizationWrapper(
+  props: AvatarCustomizationProps,
+) {
   if (!AVATAR_CUSTOMIZATION_ENABLED) {
     throw new Error(
-      'Avatar customization is not yet enabled. Set AVATAR_CUSTOMIZATION_ENABLED to true to activate this feature. ' +
-      'Ensure all security validations are in place before enabling.'
+      "Avatar customization is not yet enabled. Set AVATAR_CUSTOMIZATION_ENABLED to true to activate this feature. " +
+        "Ensure all security validations are in place before enabling.",
     );
   }
   return <AvatarCustomization {...props} />;
@@ -275,9 +307,9 @@ export default function AvatarCustomizationWrapper(props: AvatarCustomizationPro
 // Helper function to load avatar customization from localStorage
 export function loadAvatarCustomization(): AvatarCustomization | null {
   if (!AVATAR_CUSTOMIZATION_ENABLED) return null;
-  
+
   try {
-    const stored = localStorage.getItem('mirrorplay_avatar_customization');
+    const stored = localStorage.getItem("mirrorplay_avatar_customization");
     if (!stored) return null;
     return JSON.parse(stored);
   } catch {
@@ -287,5 +319,5 @@ export function loadAvatarCustomization(): AvatarCustomization | null {
 
 // Helper function to clear avatar data (privacy feature)
 export function clearAvatarData() {
-  localStorage.removeItem('mirrorplay_avatar_customization');
+  localStorage.removeItem("mirrorplay_avatar_customization");
 }

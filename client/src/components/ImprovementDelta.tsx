@@ -28,7 +28,7 @@ export default function ImprovementDelta({
   });
 
   const displayValue = useTransform(springValue, (latest) =>
-    Math.round(latest)
+    Math.round(latest),
   );
 
   useEffect(() => {
@@ -146,9 +146,7 @@ export default function ImprovementDelta({
                 {scoreDelta > 0 && "+"}
                 <motion.span>{displayValue}</motion.span>
               </motion.span>
-              <span className="text-sm text-muted-foreground">
-                points
-              </span>
+              <span className="text-sm text-muted-foreground">points</span>
               {isPR && (
                 <motion.div
                   initial={{ scale: 0, rotate: -20 }}
@@ -189,13 +187,22 @@ export default function ImprovementDelta({
               className="flex items-center gap-4 mt-2 text-xs text-muted-foreground"
             >
               <span data-testid="previous-score">
-                Previous: <strong className="text-foreground">{previousScore}</strong>
+                Previous:{" "}
+                <strong className="text-foreground">{previousScore}</strong>
               </span>
               <span data-testid="average-score">
-                Average: <strong className="text-foreground">{averageScore}</strong>
+                Average:{" "}
+                <strong className="text-foreground">{averageScore}</strong>
               </span>
               <span data-testid="current-score">
-                Current: <strong className={scoreDelta >= 0 ? "text-green-500" : "text-foreground"}>{currentScore}</strong>
+                Current:{" "}
+                <strong
+                  className={
+                    scoreDelta >= 0 ? "text-green-500" : "text-foreground"
+                  }
+                >
+                  {currentScore}
+                </strong>
               </span>
             </motion.div>
           </div>

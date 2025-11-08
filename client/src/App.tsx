@@ -7,8 +7,9 @@ import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
 import Progress from "@/pages/Progress";
 import BestMoments from "@/pages/BestMoments";
+import Gifts from "@/pages/Gifts";
 import { Button } from "@/components/ui/button";
-import { Home as HomeIcon, TrendingUp, Award } from "lucide-react";
+import { Home as HomeIcon, TrendingUp, Award, Gift } from "lucide-react";
 import { useEffect } from "react";
 
 function Router() {
@@ -17,6 +18,7 @@ function Router() {
       <Route path="/" component={Home} />
       <Route path="/progress" component={Progress} />
       <Route path="/best-moments" component={BestMoments} />
+      <Route path="/gifts" component={Gifts} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -51,6 +53,17 @@ function Navigation() {
               Progress
             </Button>
           </Link>
+          <Link href="/gifts">
+            <Button
+              variant={location === "/gifts" ? "secondary" : "ghost"}
+              size="sm"
+              className="gap-2"
+              data-testid="link-gifts"
+            >
+              <Gift className="w-4 h-4" />
+              Gifts
+            </Button>
+          </Link>
           <Link href="/best-moments">
             <Button
               variant={location === "/best-moments" ? "secondary" : "ghost"}
@@ -71,7 +84,7 @@ function Navigation() {
 function App() {
   // Force dark mode
   useEffect(() => {
-    document.documentElement.classList.add('dark');
+    document.documentElement.classList.add("dark");
   }, []);
 
   return (

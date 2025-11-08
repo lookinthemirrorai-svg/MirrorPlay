@@ -8,7 +8,12 @@ interface VocalMetricsDisplayProps {
   isActive: boolean;
 }
 
-export default function VocalMetricsDisplay({ pitch, volume, speakingRate, isActive }: VocalMetricsDisplayProps) {
+export default function VocalMetricsDisplay({
+  pitch,
+  volume,
+  speakingRate,
+  isActive,
+}: VocalMetricsDisplayProps) {
   // Target ranges for good communication
   const pitchTarget = { min: 180, max: 220, ideal: 200 };
   const volumeTarget = { min: -12, max: -6, ideal: -8 };
@@ -30,20 +35,23 @@ export default function VocalMetricsDisplay({ pitch, volume, speakingRate, isAct
 
   const getRateStatus = () => {
     if (!isActive || speakingRate === 0) return "inactive";
-    if (speakingRate >= rateTarget.min && speakingRate <= rateTarget.max) return "good";
+    if (speakingRate >= rateTarget.min && speakingRate <= rateTarget.max)
+      return "good";
     if (speakingRate < rateTarget.min) return "too-slow";
     return "too-fast";
   };
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "good": return "text-green-500";
+      case "good":
+        return "text-green-500";
       case "too-low":
       case "too-high":
       case "too-slow":
       case "too-fast":
         return "text-yellow-500";
-      default: return "text-muted-foreground";
+      default:
+        return "text-muted-foreground";
     }
   };
 
@@ -57,7 +65,9 @@ export default function VocalMetricsDisplay({ pitch, volume, speakingRate, isAct
       <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-accent/10">
         <div className="flex items-center gap-2">
           <Activity className={`w-4 h-4 ${getStatusColor(pitchStatus)}`} />
-          <span className="text-xs font-medium text-muted-foreground">Pitch</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Pitch
+          </span>
         </div>
         <motion.div
           className={`text-2xl font-semibold ${getStatusColor(pitchStatus)}`}
@@ -76,7 +86,9 @@ export default function VocalMetricsDisplay({ pitch, volume, speakingRate, isAct
       <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-accent/10">
         <div className="flex items-center gap-2">
           <Volume2 className={`w-4 h-4 ${getStatusColor(volumeStatus)}`} />
-          <span className="text-xs font-medium text-muted-foreground">Volume</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Volume
+          </span>
         </div>
         <motion.div
           className={`text-2xl font-semibold ${getStatusColor(volumeStatus)}`}
@@ -95,7 +107,9 @@ export default function VocalMetricsDisplay({ pitch, volume, speakingRate, isAct
       <div className="flex flex-col items-center gap-2 p-3 rounded-lg bg-accent/10">
         <div className="flex items-center gap-2">
           <Gauge className={`w-4 h-4 ${getStatusColor(rateStatus)}`} />
-          <span className="text-xs font-medium text-muted-foreground">Pace</span>
+          <span className="text-xs font-medium text-muted-foreground">
+            Pace
+          </span>
         </div>
         <motion.div
           className={`text-2xl font-semibold ${getStatusColor(rateStatus)}`}

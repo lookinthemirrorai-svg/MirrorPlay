@@ -10,7 +10,7 @@ interface DeviceMetadata {
 
 export interface QualityAssessment {
   confidenceScore: number; // 0-1
-  qualityLevel: 'high' | 'medium' | 'low';
+  qualityLevel: "high" | "medium" | "low";
   factors: {
     sampleRate: number;
     echoCancellation: number;
@@ -21,11 +21,13 @@ export interface QualityAssessment {
   recommendations: string[];
 }
 
-export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment {
+export function assessDeviceQuality(
+  deviceInfoJson?: string,
+): QualityAssessment {
   if (!deviceInfoJson) {
     return {
       confidenceScore: 0.5,
-      qualityLevel: 'medium',
+      qualityLevel: "medium",
       factors: {
         sampleRate: 0.5,
         echoCancellation: 0.5,
@@ -33,7 +35,7 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
         autoGainControl: 0.5,
         deviceType: 0.5,
       },
-      recommendations: ['Device information not available'],
+      recommendations: ["Device information not available"],
     };
   }
 
@@ -55,10 +57,14 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       factors.sampleRate = 0.9;
     } else if (device.sampleRate >= 24000) {
       factors.sampleRate = 0.7;
-      recommendations.push('Consider using a higher quality microphone for better accuracy');
+      recommendations.push(
+        "Consider using a higher quality microphone for better accuracy",
+      );
     } else {
       factors.sampleRate = 0.5;
-      recommendations.push('Low sample rate detected - vocal analysis may be less accurate');
+      recommendations.push(
+        "Low sample rate detected - vocal analysis may be less accurate",
+      );
     }
 
     // Echo cancellation (0-1)
@@ -66,7 +72,9 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       factors.echoCancellation = 1.0;
     } else if (device.echoCancellation === false) {
       factors.echoCancellation = 0.6;
-      recommendations.push('Enable echo cancellation for clearer voice analysis');
+      recommendations.push(
+        "Enable echo cancellation for clearer voice analysis",
+      );
     } else {
       factors.echoCancellation = 0.7; // Unknown, assume moderate
     }
@@ -76,7 +84,9 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       factors.noiseSuppression = 1.0;
     } else if (device.noiseSuppression === false) {
       factors.noiseSuppression = 0.6;
-      recommendations.push('Enable noise suppression for more accurate pitch detection');
+      recommendations.push(
+        "Enable noise suppression for more accurate pitch detection",
+      );
     } else {
       factors.noiseSuppression = 0.7; // Unknown
     }
@@ -92,18 +102,28 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
 
     // Device type assessment based on label
     const label = device.deviceLabel.toLowerCase();
-    if (label.includes('professional') || label.includes('studio') || label.includes('blue yeti')) {
+    if (
+      label.includes("professional") ||
+      label.includes("studio") ||
+      label.includes("blue yeti")
+    ) {
       factors.deviceType = 1.0;
-    } else if (label.includes('headset') || label.includes('headphone')) {
+    } else if (label.includes("headset") || label.includes("headphone")) {
       factors.deviceType = 0.85;
-    } else if (label.includes('laptop') || label.includes('macbook') || label.includes('ipad')) {
+    } else if (
+      label.includes("laptop") ||
+      label.includes("macbook") ||
+      label.includes("ipad")
+    ) {
       factors.deviceType = 0.75;
-    } else if (label.includes('default') || label.includes('built-in')) {
+    } else if (label.includes("default") || label.includes("built-in")) {
       factors.deviceType = 0.65;
-      recommendations.push('Consider using a dedicated microphone for better results');
-    } else if (label.includes('unknown')) {
+      recommendations.push(
+        "Consider using a dedicated microphone for better results",
+      );
+    } else if (label.includes("unknown")) {
       factors.deviceType = 0.6;
-      recommendations.push('Unknown microphone - results may vary');
+      recommendations.push("Unknown microphone - results may vary");
     } else {
       factors.deviceType = 0.7; // Generic device
     }
@@ -117,7 +137,7 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       deviceType: 0.2,
     };
 
-    const confidenceScore = 
+    const confidenceScore =
       factors.sampleRate * weights.sampleRate +
       factors.echoCancellation * weights.echoCancellation +
       factors.noiseSuppression * weights.noiseSuppression +
@@ -125,13 +145,13 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       factors.deviceType * weights.deviceType;
 
     // Determine quality level
-    let qualityLevel: 'high' | 'medium' | 'low';
+    let qualityLevel: "high" | "medium" | "low";
     if (confidenceScore >= 0.85) {
-      qualityLevel = 'high';
+      qualityLevel = "high";
     } else if (confidenceScore >= 0.65) {
-      qualityLevel = 'medium';
+      qualityLevel = "medium";
     } else {
-      qualityLevel = 'low';
+      qualityLevel = "low";
     }
 
     return {
@@ -141,10 +161,10 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
       recommendations,
     };
   } catch (error) {
-    console.error('Failed to assess device quality:', error);
+    console.error("Failed to assess device quality:", error);
     return {
       confidenceScore: 0.5,
-      qualityLevel: 'medium',
+      qualityLevel: "medium",
       factors: {
         sampleRate: 0.5,
         echoCancellation: 0.5,
@@ -152,7 +172,7 @@ export function assessDeviceQuality(deviceInfoJson?: string): QualityAssessment 
         autoGainControl: 0.5,
         deviceType: 0.5,
       },
-      recommendations: ['Unable to assess device quality'],
+      recommendations: ["Unable to assess device quality"],
     };
   }
 }

@@ -37,7 +37,9 @@ export default function SessionHistory({ sessions }: SessionHistoryProps) {
         {sessions.length === 0 ? (
           <div className="text-center py-8 text-muted-foreground">
             <p className="text-sm">No practice sessions yet</p>
-            <p className="text-xs mt-1">Start your first challenge to see results here</p>
+            <p className="text-xs mt-1">
+              Start your first challenge to see results here
+            </p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -47,10 +49,15 @@ export default function SessionHistory({ sessions }: SessionHistoryProps) {
                 className="p-3 rounded-lg border border-card-border hover-elevate"
               >
                 <div className="flex items-start justify-between gap-3 mb-2">
-                  <Badge variant={getToneBadgeVariant(session.tone)} className="capitalize">
+                  <Badge
+                    variant={getToneBadgeVariant(session.tone)}
+                    className="capitalize"
+                  >
                     {session.tone}
                   </Badge>
-                  <span className="text-lg font-semibold text-primary">{session.score}</span>
+                  <span className="text-lg font-semibold text-primary">
+                    {session.score}
+                  </span>
                 </div>
                 <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
                   {session.text}

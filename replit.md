@@ -13,11 +13,13 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Architecture
 
 **Framework & Build System**
+
 - React 18+ with TypeScript using Vite as the build tool
 - Single-page application (SPA) with client-side routing via Wouter
 - Component-based architecture using functional components with hooks
 
 **UI Components & Styling**
+
 - Shadcn UI component library (New York style variant) built on Radix UI primitives
 - Tailwind CSS for styling with custom design tokens matching wellness-focused brand guidelines
 - Framer Motion for animations and transitions
@@ -25,11 +27,13 @@ Preferred communication style: Simple, everyday language.
 - Inter font family from Google Fonts (weights: 400, 500, 600)
 
 **State Management**
+
 - TanStack Query (React Query) for server state management and API caching
 - Local React state (useState) for UI state
 - Custom query client configuration with infinite stale time and disabled auto-refetch
 
 **Key Features**
+
 - 150-question bank across 8 categories (workplace, relationships, boundaries, empathy, negotiation, apologies, feedback, needs) with random rotation on reload
 - Dual-mode practice system: Text mode (read prompts silently) vs Avatar mode (hear prompts spoken by animated avatar)
 - Realistic human avatar (SVG-based) with three animation states:
@@ -75,11 +79,13 @@ Preferred communication style: Simple, everyday language.
 ### Backend Architecture
 
 **Server Framework**
+
 - Express.js server with TypeScript
 - Development mode uses Vite middleware for HMR
 - Production mode serves static built files
 
 **API Endpoints**
+
 - `POST /api/analyze` - Analyzes text for emotional tone + saves vocal metrics
   - Accepts: { text, prompt?, vocalMetrics?: { avgPitch, avgVolume, speakingRate, ... } }
   - Returns: { session, result (includes exampleResponses), newBadges, vocalMetrics }
@@ -89,6 +95,7 @@ Preferred communication style: Simple, everyday language.
 - Anonymous user support (default userId: "anonymous")
 
 **Data Flow**
+
 1. User records voice response to daily prompt
 2. Web Audio API analyzes pitch (Hz), volume (dB), speaking rate (WPM)
 3. Speech Recognition API transcribes audio to text
@@ -105,12 +112,14 @@ Preferred communication style: Simple, everyday language.
 ### Data Storage
 
 **ORM & Database**
+
 - Drizzle ORM for type-safe database operations
 - PostgreSQL database (configured via DATABASE_URL environment variable)
 - Neon Serverless driver for PostgreSQL connections
 
 **Schema Design**
 Four main tables:
+
 1. **users** - User authentication (id, username, password)
 2. **sessions** - Practice session records (id, userId, text, tone, score, tips, prompt?, exampleResponses, createdAt)
    - prompt: nullable text storing the communication scenario
@@ -124,6 +133,7 @@ Four main tables:
    - confidenceScore: 0-1 score based on device quality (sample rate, noise suppression, echo cancellation, device type)
 
 **Data Persistence**
+
 - DatabaseStorage class uses Drizzle ORM with PostgreSQL
 - All data persists to Neon Serverless database
 - Automatic foreign key cascades maintain referential integrity
@@ -131,6 +141,7 @@ Four main tables:
 ### External Dependencies
 
 **OpenAI Integration**
+
 - GPT-5 model for tone analysis (latest model as of August 2025)
 - Structured JSON responses for tone categorization
 - Tone categories: calm, curious, neutral, defensive, tense, empathetic, assertive
@@ -141,6 +152,7 @@ Four main tables:
 - Generates 2-3 scenario-specific example responses showing multiple effective approaches
 
 **Third-Party UI Libraries**
+
 - Radix UI primitives for accessible component patterns
 - Embla Carousel for carousels
 - Lucide React for icons
@@ -148,18 +160,21 @@ Four main tables:
 - date-fns for date formatting
 
 **Authentication**
+
 - Password-based authentication (schema defined, implementation may be minimal)
 - Session management using connect-pg-simple for PostgreSQL session store
 
 ### Design System
 
 **Core Principles**
+
 - Emotional safety through non-judgmental visuals
 - Progress celebration without stress
 - Clarity over decoration
 - Breathing room for reflection
 
 **Layout System**
+
 - Max container width: 1200px
 - Consistent spacing units (Tailwind: 2, 3, 4, 6, 8, 12, 16, 20)
 - Single column mobile, 2-column desktop layouts
@@ -167,6 +182,7 @@ Four main tables:
 - Card-based UI with subtle borders and shadows
 
 **Typography Hierarchy**
+
 - H1 (App Title): 32px/40px, weight 600
 - H2 (Section Headers): 24px/32px, weight 600
 - H3 (Card Titles): 18px/24px, weight 500
@@ -174,6 +190,7 @@ Four main tables:
 - Small Text: 14px/20px, weight 400
 
 **Color Tokens**
+
 - Background: Soft Ivory (#F8F6F2)
 - Cards: Pure white (#FFFFFF)
 - Primary: Warm (#B0A8A0)
