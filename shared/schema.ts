@@ -40,6 +40,7 @@ export const vocalMetrics = pgTable("vocal_metrics", {
   minVolume: real("min_volume"),
   maxVolume: real("max_volume"),
   speakingRate: real("speaking_rate").notNull(), // WPM
+  deviceInfo: text("device_info"), // JSON string with browser/mic metadata
   createdAt: timestamp("created_at").defaultNow().notNull(),
 }, (table) => ({
   sessionIdIdx: index("vocal_metrics_session_id_idx").on(table.sessionId),

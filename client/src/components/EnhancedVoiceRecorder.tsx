@@ -14,6 +14,7 @@ export interface RecordingResult {
     avgVolume: number;
     speakingRate: number;
     pitchVariance: number;
+    deviceInfo?: string;
   };
 }
 
@@ -138,6 +139,28 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
     };
   }, []); // Empty dependency array - only initialize once
 
+  const collectDeviceMetadata = async (stream: MediaStream): Promise<string> => {
+    try {
+      const audioTrack = stream.getAudioTracks()[0];
+      const settings = audioTrack.getSettings();
+      
+      const deviceInfo = {
+        userAgent: navigator.userAgent,
+        deviceLabel: audioTrack.label || 'Unknown Device',
+        sampleRate: settings.sampleRate || 48000,
+        channelCount: settings.channelCount || 1,
+        echoCancellation: settings.echoCancellation,
+        noiseSuppression: settings.noiseSuppression,
+        autoGainControl: settings.autoGainControl,
+      };
+      
+      return JSON.stringify(deviceInfo);
+    } catch (error) {
+      console.error('Failed to collect device metadata:', error);
+      return JSON.stringify({ userAgent: navigator.userAgent });
+    }
+  };
+
   const startRecording = async () => {
     if (!isSupported || !recognitionRef.current) return;
 
@@ -187,7 +210,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
     }
   };
 
-  const stopRecording = () => {
+  const stopRecording = async () => {
     // Update recording state immediately
     isRecordingRef.current = false;
     setIsRecording(false);
@@ -207,6 +230,12 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       }
     }
     
+    // Collect device metadata before stopping stream
+    let deviceInfo: string | undefined;
+    if (streamRef.current) {
+      deviceInfo = await collectDeviceMetadata(streamRef.current);
+    }
+    
     // Stop microphone stream
     if (streamRef.current) {
       streamRef.current.getTracks().forEach(track => track.stop());
@@ -219,6 +248,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
       avgVolume: -60,
       speakingRate: 0,
       pitchVariance: 0,
+      deviceInfo,
     };
     
     if (vocalAnalyzerRef.current && metricsHistoryRef.current.length > 0) {
@@ -230,6 +260,7 @@ export default function EnhancedVoiceRecorder({ onRecordingComplete }: EnhancedV
         avgVolume: stats.avgVolume,
         speakingRate: finalRate,
         pitchVariance: stats.pitchVariance,
+        deviceInfo,
       };
       
       console.log('[VoiceRecorder] Collected vocal metrics:', { vocalMetrics, samplesCount: metricsHistoryRef.current.length });
