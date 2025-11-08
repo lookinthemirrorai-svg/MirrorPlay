@@ -163,4 +163,50 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.status(500).json({ error: e.message ?? "Failed to generate speech" });
     }
   });
+
+  /**
+   * FUTURE FEATURE - NOT YET ACTIVATED
+   * 
+   * Avatar generation endpoint
+   * Generates custom avatar image from text description
+   * 
+   * SECURITY NOTES:
+   * - This endpoint is for AI-generated avatars (safe to share)
+   * - Photo-based avatars are stored locally only (client-side)
+   * - Generated avatars can be cached and shared
+   */
+  app.post("/api/generate-avatar", async (req, res) => {
+    // Feature not yet activated
+    res.status(501).json({ 
+      error: "Feature not yet available",
+      message: "Avatar customization will be enabled in a future release"
+    });
+
+    /* FUTURE IMPLEMENTATION:
+    
+    try {
+      const userId = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      const prompt = z.string().min(3).max(200).parse(req.body?.prompt);
+
+      // Call image generation API (e.g., DALL-E, Stable Diffusion)
+      // const imageUrl = await generateAvatarImage(prompt);
+
+      // Optional: Store avatar metadata in database
+      // await storage.saveAvatarPreference(userId, {
+      //   type: "generated",
+      //   prompt,
+      //   imageUrl,
+      //   createdAt: new Date()
+      // });
+
+      res.json({
+        success: true,
+        imageUrl: "...",
+        prompt
+      });
+    } catch (error: any) {
+      res.status(500).json({ error: error.message ?? "Failed to generate avatar" });
+    }
+    */
+  });
 }
