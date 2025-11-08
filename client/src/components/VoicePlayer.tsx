@@ -18,61 +18,88 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const { toast } = useToast();
 
+  // Cleanup audio URL when component unmounts or audioUrl changes
   useEffect(() => {
-    if (autoPlay && text) {
-      handlePlay();
-    }
-    
     return () => {
       if (audioUrl) {
         URL.revokeObjectURL(audioUrl);
       }
     };
-  }, []);
+  }, [audioUrl]);
 
-  const handlePlay = async () => {
+  // Reset and autoplay when text changes
+  useEffect(() => {
+    // Stop any current playback
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current = null;
+    }
+    
+    // Clear previous audio URL
+    const oldUrl = audioUrl;
+    if (oldUrl) {
+      URL.revokeObjectURL(oldUrl);
+      setAudioUrl(null);
+    }
+    
+    // Reset state
+    setIsPlaying(false);
+    setIsLoading(false);
+    
+    // Autoplay new prompt if enabled
+    if (autoPlay && text) {
+      // Use timeout to ensure state updates have propagated
+      setTimeout(() => {
+        playNewAudio();
+      }, 0);
+    }
+  }, [text, autoPlay]);
+
+  const playNewAudio = async () => {
     try {
       setIsLoading(true);
       
-      // Generate speech if we don't have audio yet
-      if (!audioUrl) {
-        const audioBlob = await generateSpeech(text, "nova");
-        const url = URL.createObjectURL(audioBlob);
-        setAudioUrl(url);
-        
-        // Create and play audio
-        const audio = new Audio(url);
-        audioRef.current = audio;
-        
-        audio.onplay = () => {
-          setIsPlaying(true);
-          setIsLoading(false);
-          onPlayStart?.();
-        };
-        
-        audio.onended = () => {
-          setIsPlaying(false);
-          onPlayEnd?.();
-        };
-        
-        audio.onerror = () => {
-          setIsPlaying(false);
-          setIsLoading(false);
-          toast({
-            title: "Playback Error",
-            description: "Could not play audio. Please try again.",
-            variant: "destructive",
-          });
-        };
-        
-        await audio.play();
-      } else {
-        // Replay existing audio
-        if (audioRef.current) {
-          audioRef.current.currentTime = 0;
-          await audioRef.current.play();
-        }
-      }
+      const audioBlob = await generateSpeech(text, "nova");
+      const url = URL.createObjectURL(audioBlob);
+      setAudioUrl(url);
+      
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      
+      audio.addEventListener('play', () => {
+        setIsPlaying(true);
+        setIsLoading(false);
+        onPlayStart?.();
+      });
+      
+      audio.addEventListener('ended', () => {
+        setIsPlaying(false);
+        onPlayEnd?.();
+      });
+      
+      audio.addEventListener('error', () => {
+        setIsPlaying(false);
+        setIsLoading(false);
+        toast({
+          title: "Playback Error",
+          description: "Could not play audio. Please try again.",
+          variant: "destructive",
+        });
+      });
+      
+      setIsLoading(false);
+      setIsPlaying(true);
+      onPlayStart?.();
+      
+      audio.play().catch((err) => {
+        console.error("Play error:", err);
+        setIsPlaying(false);
+        toast({
+          title: "Playback Error",
+          description: "Could not start audio playback.",
+          variant: "destructive",
+        });
+      });
     } catch (error: any) {
       console.error("Speech generation error:", error);
       setIsLoading(false);
@@ -81,6 +108,23 @@ export default function VoicePlayer({ text, autoPlay = false, onPlayStart, onPla
         title: "Voice Error",
         description: error.message || "Failed to generate speech. Please try again.",
         variant: "destructive",
+      });
+    }
+  };
+
+  const handlePlay = async () => {
+    // If no cached audio, generate new
+    if (!audioRef.current || !audioUrl) {
+      await playNewAudio();
+    } else {
+      // Replay existing audio
+      setIsPlaying(true);
+      onPlayStart?.();
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch((err) => {
+        console.error("Replay error:", err);
+        setIsPlaying(false);
+        setIsLoading(false);
       });
     }
   };
