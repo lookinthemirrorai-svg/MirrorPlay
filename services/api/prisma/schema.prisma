@@ -1,25 +1,28 @@
-
 generator client {
   provider = "prisma-client-js"
 }
+
 datasource db {
   provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
-  handle    String?  @unique
-  role      String   @default("free")
-  createdAt DateTime @default(now())
-  profile   Profile?
-  wallet    Wallet?
-  streak    Streak?
+  id            String         @id @default(cuid())
+  email         String         @unique
+  handle        String?        @unique
+  role          String         @default("free")
+  createdAt     DateTime       @default(now())
+  profile       Profile?
+  wallet        Wallet?
+  streak        Streak?
   subscriptions Subscription[]
-  submissions Submission[]
-  giftsSent   Gift[] @relation("GiftsSent")
-  giftsRecv   Gift[] @relation("GiftsRecv")
+  submissions   Submission[]
+  giftsSent     Gift[]         @relation("GiftsSent")
+  giftsRecv     Gift[]         @relation("GiftsRecv")
+  ledgers       Ledger[] // <— back-relation for Ledger.user
+  circleMembers CircleMember[]
+  Circle        Circle[]
 }
 
 model Profile {
@@ -33,7 +36,7 @@ model Wallet {
   userId  String @id
   balance Int    @default(0)
   user    User   @relation(fields: [userId], references: [id])
-  ledger  Ledger[]
+  // Removed Wallet.ledger[] because Ledger relates to User, not Wallet
 }
 
 model Ledger {
@@ -43,38 +46,38 @@ model Ledger {
   reason    String
   refId     String?
   createdAt DateTime @default(now())
-  user      User     @relation(fields: [userId], references: [id])
+  user      User     @relation(fields: [userId], references: [id]) // <— has opposite User.ledgers
 }
 
 model Streak {
-  userId      String @id
-  current     Int    @default(0)
-  best        Int    @default(0)
+  userId      String    @id
+  current     Int       @default(0)
+  best        Int       @default(0)
   lastCheckin DateTime?
-  user        User   @relation(fields: [userId], references: [id])
+  user        User      @relation(fields: [userId], references: [id])
 }
 
 model Challenge {
-  id        String   @id @default(cuid())
-  type      String
-  prompt    String
-  rubricId  String?
-  seasonId  String?
-  createdAt DateTime @default(now())
+  id          String       @id @default(cuid())
+  type        String
+  prompt      String
+  rubricId    String?
+  seasonId    String?
+  createdAt   DateTime     @default(now())
   submissions Submission[]
 }
 
 model Submission {
-  id           String   @id @default(cuid())
+  id           String    @id @default(cuid())
   userId       String
   challengeId  String
-  mode         String   // voice | text
-  calm         Int      @default(0)
-  empathy      Int      @default(0)
-  deltaCalm    Int      @default(0)
-  deltaEmpathy Int      @default(0)
-  createdAt    DateTime @default(now())
-  user         User     @relation(fields: [userId], references: [id])
+  mode         String // voice | text
+  calm         Int       @default(0)
+  empathy      Int       @default(0)
+  deltaCalm    Int       @default(0)
+  deltaEmpathy Int       @default(0)
+  createdAt    DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id])
   challenge    Challenge @relation(fields: [challengeId], references: [id])
 }
 
@@ -82,7 +85,7 @@ model Gift {
   id         String   @id @default(cuid())
   senderId   String
   receiverId String
-  kind       String   // encouragement | affirmation | boost | reflection
+  kind       String // encouragement | affirmation | boost | reflection
   message    String?
   costPP     Int
   contextTag String?
@@ -92,16 +95,22 @@ model Gift {
 }
 
 model Circle {
-  id      String @id @default(cuid())
+  id      String         @id @default(cuid())
   name    String
   ownerId String
-  members CircleMember[]
+  owner   User           @relation(fields: [ownerId], references: [id])
+  members CircleMember[] // <— back-relation exists via CircleMember.circle
 }
 
 model CircleMember {
-  id        String @id @default(cuid())
-  circleId  String
-  userId    String
+  id       String @id @default(cuid())
+  circleId String
+  userId   String
+
+  circle Circle @relation(fields: [circleId], references: [id]) // <— opposite of Circle.members
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([circleId, userId])
 }
 
 model Leaderboard {
