@@ -5,9 +5,12 @@ export const PT_PACKAGES = {
   premium_2500: { pt: 2500, price: 14.99, bonus: 67 },
   mega_6000: { pt: 6000, price: 29.99, bonus: 100 },
   ultra_15000: { pt: 15000, price: 59.99, bonus: 150 },
-  whale_30000: { pt: 30000, price: 99.99, bonus: 200, ultimate: true }
+  whale_30000: { pt: 30000, price: 99.99, bonus: 200, ultimate: true },
 };
 
-export function calculatePTBonus(baseAmount: number, bonusPercent: number): number {
+export function calculatePTBonus(
+  baseAmount: number,
+  bonusPercent: number,
+): number {
   return Math.floor(baseAmount * (1 + bonusPercent / 100));
 }

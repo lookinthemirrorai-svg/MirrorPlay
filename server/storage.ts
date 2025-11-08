@@ -131,9 +131,16 @@ export interface IStorage {
 
   // PT wallet management
   getPTBalance(userId: string): Promise<number>;
-  addPT(userId: string, amount: number, reason: string, transactionType: string): Promise<void>;
+  addPT(
+    userId: string,
+    amount: number,
+    reason: string,
+    transactionType: string,
+    paymentIntentId?: string,
+  ): Promise<void>;
   spendPT(userId: string, amount: number, reason: string): Promise<boolean>;
   getPTTransactions(userId: string, limit?: number): Promise<PTLedger[]>;
+  checkPaymentIntentProcessed(paymentIntentId: string): Promise<boolean>;
 }
 
 // Database storage implementation using PostgreSQL
@@ -615,14 +622,20 @@ export class DatabaseStorage implements IStorage {
     return progress.peaceTokens || 0;
   }
 
-  async addPT(userId: string, amount: number, reason: string, transactionType: string): Promise<void> {
+  async addPT(
+    userId: string,
+    amount: number,
+    reason: string,
+    transactionType: string,
+    paymentIntentId?: string,
+  ): Promise<void> {
     await db.transaction(async (tx) => {
       const [progress] = await tx
         .select()
         .from(userProgressTable)
         .where(eq(userProgressTable.userId, userId))
-        .for('update');
-      
+        .for("update");
+
       if (!progress) {
         await tx.insert(userProgressTable).values({
           userId,
@@ -634,59 +647,78 @@ export class DatabaseStorage implements IStorage {
         });
       } else {
         const currentBalance = progress.peaceTokens || 0;
-        
+
         await tx
           .update(userProgressTable)
           .set({ peaceTokens: currentBalance + amount })
           .where(eq(userProgressTable.userId, userId));
       }
-      
+
       await tx.insert(ptLedger).values({
         userId,
         amount,
         reason,
         transactionType,
+        paymentIntentId: paymentIntentId || null,
       });
     });
   }
 
-  async spendPT(userId: string, amount: number, reason: string): Promise<boolean> {
+  async spendPT(
+    userId: string,
+    amount: number,
+    reason: string,
+  ): Promise<boolean> {
     return await db.transaction(async (tx) => {
       const [progress] = await tx
         .select()
         .from(userProgressTable)
         .where(eq(userProgressTable.userId, userId))
-        .for('update');
-      
+        .for("update");
+
       const currentBalance = progress?.peaceTokens || 0;
-      
+
       if (currentBalance < amount) {
         return false;
       }
-      
+
       await tx
         .update(userProgressTable)
         .set({ peaceTokens: currentBalance - amount })
         .where(eq(userProgressTable.userId, userId));
-      
+
       await tx.insert(ptLedger).values({
         userId,
         amount: -amount,
         reason,
         transactionType: "spend",
       });
-      
+
       return true;
     });
   }
 
-  async getPTTransactions(userId: string, limit: number = 50): Promise<PTLedger[]> {
+  async getPTTransactions(
+    userId: string,
+    limit: number = 50,
+  ): Promise<PTLedger[]> {
     return await db
       .select()
       .from(ptLedger)
       .where(eq(ptLedger.userId, userId))
       .orderBy(desc(ptLedger.createdAt))
       .limit(limit);
+  }
+
+  async checkPaymentIntentProcessed(
+    paymentIntentId: string,
+  ): Promise<boolean> {
+    const [existing] = await db
+      .select()
+      .from(ptLedger)
+      .where(eq(ptLedger.paymentIntentId, paymentIntentId))
+      .limit(1);
+    return !!existing;
   }
 }
 

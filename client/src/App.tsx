@@ -9,9 +9,10 @@ import Progress from "@/pages/Progress";
 import BestMoments from "@/pages/BestMoments";
 import Gifts from "@/pages/Gifts";
 import Subscription from "@/pages/Subscription";
+import PeaceTokens from "@/pages/PeaceTokens";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Home as HomeIcon, TrendingUp, Award, Gift, Crown } from "lucide-react";
+import { Home as HomeIcon, TrendingUp, Award, Gift, Crown, Coins } from "lucide-react";
 import { useEffect } from "react";
 
 function Router() {
@@ -22,6 +23,7 @@ function Router() {
       <Route path="/best-moments" component={BestMoments} />
       <Route path="/gifts" component={Gifts} />
       <Route path="/subscription" component={Subscription} />
+      <Route path="/peace-tokens" component={PeaceTokens} />
       <Route component={NotFound} />
     </Switch>
   );
@@ -29,7 +31,7 @@ function Router() {
 
 function Navigation() {
   const [location] = useLocation();
-  const { data: subscriptionData } = useQuery({
+  const { data: subscriptionData } = useQuery<{ tier: string }>({
     queryKey: ["/api/subscription"],
   });
 
@@ -94,6 +96,17 @@ function Navigation() {
               >
                 <Award className="w-4 h-4" />
                 Best Moments
+              </Button>
+            </Link>
+            <Link href="/peace-tokens">
+              <Button
+                variant={location === "/peace-tokens" ? "secondary" : "ghost"}
+                size="sm"
+                className="gap-2"
+                data-testid="link-peace-tokens"
+              >
+                <Coins className="w-4 h-4" />
+                Peace Tokens
               </Button>
             </Link>
           </div>

@@ -14,6 +14,12 @@ import {
   calculateBadgePP,
 } from "./lib/practiceRewards";
 import { PT_PACKAGES, calculatePTBonus } from "./lib/peaceTokens";
+import Stripe from "stripe";
+
+if (!process.env.STRIPE_SECRET_KEY) {
+  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+}
+const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
@@ -1022,7 +1028,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json({ peaceTokens: balance });
     } catch (error: any) {
       console.error("Get PT balance error:", error);
-      res.status(500).json({ error: error.message || "Failed to get PT balance" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to get PT balance" });
     }
   });
 
@@ -1031,7 +1039,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json(PT_PACKAGES);
     } catch (error: any) {
       console.error("Get PT packages error:", error);
-      res.status(500).json({ error: error.message || "Failed to get PT packages" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to get PT packages" });
     }
   });
 
@@ -1048,7 +1058,44 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json({ transactions });
     } catch (error: any) {
       console.error("Get PT transactions error:", error);
-      res.status(500).json({ error: error.message || "Failed to get PT transactions" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to get PT transactions" });
+    }
+  });
+
+  app.post("/api/create-payment-intent", async (req, res) => {
+    try {
+      const userIdOrUsername = z
+        .string()
+        .min(1)
+        .parse(req.header("x-user-id") ?? "anonymous");
+      const user = await ensureUserExists(userIdOrUsername);
+
+      const { packageId } = req.body;
+
+      if (!packageId || !(packageId in PT_PACKAGES)) {
+        return res.status(400).json({ error: "Invalid package ID" });
+      }
+
+      const pkg = PT_PACKAGES[packageId as keyof typeof PT_PACKAGES];
+
+      const paymentIntent = await stripe.paymentIntents.create({
+        amount: Math.round(pkg.price * 100),
+        currency: "usd",
+        metadata: {
+          packageId,
+          userId: user.id,
+          username: user.username || "anonymous",
+        },
+      });
+
+      res.json({ clientSecret: paymentIntent.client_secret });
+    } catch (error: any) {
+      console.error("Create payment intent error:", error);
+      res
+        .status(500)
+        .json({ error: "Error creating payment intent: " + error.message });
     }
   });
 
@@ -1060,30 +1107,59 @@ export function registerRoutes(app: Express, storage: IStorage) {
         .parse(req.header("x-user-id") ?? "anonymous");
       const user = await ensureUserExists(userIdOrUsername);
 
-      const { packageId } = req.body;
-      
+      const { paymentIntentId } = req.body;
+
+      if (!paymentIntentId) {
+        return res.status(400).json({ error: "Missing payment intent ID" });
+      }
+
+      const alreadyProcessed = await storage.checkPaymentIntentProcessed(
+        paymentIntentId,
+      );
+      if (alreadyProcessed) {
+        return res.status(400).json({ error: "Payment already processed" });
+      }
+
+      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+
+      if (paymentIntent.status !== "succeeded") {
+        return res.status(400).json({ error: "Payment not completed" });
+      }
+
+      const packageId = paymentIntent.metadata.packageId;
+      const paymentUserId = paymentIntent.metadata.userId;
+
+      if (paymentUserId !== user.id) {
+        return res.status(403).json({ error: "Payment user mismatch" });
+      }
+
       if (!packageId || !(packageId in PT_PACKAGES)) {
-        return res.status(400).json({ error: "Invalid package" });
+        return res.status(400).json({ error: "Invalid package in payment" });
       }
 
       const pkg = PT_PACKAGES[packageId as keyof typeof PT_PACKAGES];
-      
       const totalPT = calculatePTBonus(pkg.pt, pkg.bonus);
-      
-      await storage.addPT(user.id, totalPT, `Purchased ${packageId}`, "purchase");
-      
+
+      await storage.addPT(
+        user.id,
+        totalPT,
+        `Purchased ${packageId}`,
+        "purchase",
+        paymentIntentId,
+      );
+
       const newBalance = await storage.getPTBalance(user.id);
-      
-      res.json({ 
-        success: true, 
-        ptAdded: totalPT, 
+
+      res.json({
+        success: true,
+        ptAdded: totalPT,
         newBalance,
         package: {
           id: packageId,
           basePT: pkg.pt,
           bonusPT: totalPT - pkg.pt,
-          totalPT
-        }
+          totalPT,
+        },
       });
     } catch (error: any) {
       console.error("PT purchase error:", error);

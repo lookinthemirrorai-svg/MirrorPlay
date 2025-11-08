@@ -240,6 +240,7 @@ export const ptLedger = pgTable("pt_ledger", {
   amount: integer("amount").notNull(),
   reason: text("reason").notNull(),
   transactionType: text("transaction_type").notNull(),
+  paymentIntentId: text("payment_intent_id").unique(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
