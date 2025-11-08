@@ -4,6 +4,7 @@ import type { IStorage } from "./storage";
 import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
 import { analyzeTone, generateSpeech } from "./lib/openai";
 import { calculateLevel, getUnlockedBadges, getAllLevelBadges } from "./lib/levels";
+import { calculateStreakReward } from "./lib/streakRewards";
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
@@ -211,6 +212,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
       res.json({
         ...progress,
         currentStreak: streak.current,
+        bestStreak: streak.best,
         level: levelInfo.level,
         levelProgress: levelInfo.progressToNext,
         nextLevelAt: levelInfo.pointsForNextLevel,
@@ -220,6 +222,79 @@ export function registerRoutes(app: Express, storage: IStorage) {
     } catch (error) {
       console.error("Progress error:", error);
       res.status(500).json({ error: "Failed to fetch progress" });
+    }
+  });
+
+  // Daily check-in endpoint
+  app.post("/api/check-in", async (req, res) => {
+    try {
+      const userIdOrUsername = z.string().min(1).parse(req.header("x-user-id") ?? "anonymous");
+      
+      const user = await ensureUserExists(userIdOrUsername);
+      if (!user) {
+        return res.status(500).json({ error: "Failed to create or find user" });
+      }
+      const userId = user.id;
+
+      const streakResult = await storage.checkDailyStreak(userId);
+      
+      if (!streakResult.isNewStreak) {
+        return res.json({
+          streak: streakResult,
+          ppEarned: 0,
+          alreadyCheckedIn: true,
+        });
+      }
+
+      const reward = calculateStreakReward(streakResult.current, streakResult.milestone);
+      
+      let totalPPEarned = reward.dailyPP;
+      const newBadges: string[] = [];
+
+      if (reward.milestone) {
+        totalPPEarned += reward.milestone.ppBonus;
+        newBadges.push(reward.milestone.badge);
+      }
+
+      let wallet = await storage.getWallet(userId);
+      if (!wallet) {
+        wallet = await storage.createWallet(userId);
+      }
+      
+      const newBalance = (wallet.balance || 0) + totalPPEarned;
+      await storage.updateWallet(userId, newBalance);
+      
+      await storage.createLedger({
+        userId,
+        delta: totalPPEarned,
+        reason: `Daily check-in (Day ${streakResult.current})${reward.milestone ? ` + ${reward.milestone.badge} milestone` : ''}`,
+        refId: null,
+      });
+
+      if (newBadges.length > 0) {
+        const progress = await storage.getUserProgress(userId);
+        if (progress) {
+          const updatedBadges = new Set([...(progress.badges || []), ...newBadges]);
+          await storage.updateUserProgress(userId, {
+            badges: Array.from(updatedBadges),
+          });
+        }
+      }
+
+      res.json({
+        streak: streakResult,
+        ppEarned: totalPPEarned,
+        milestone: reward.milestone ? {
+          day: streakResult.milestone,
+          badge: reward.milestone.badge,
+          bonus: reward.milestone.ppBonus,
+        } : null,
+        newBadges,
+        newBalance,
+      });
+    } catch (error: any) {
+      console.error("Check-in error:", error);
+      res.status(500).json({ error: error.message || "Failed to process check-in" });
     }
   });
 

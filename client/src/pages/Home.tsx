@@ -187,6 +187,17 @@ export default function Home() {
     setMode(checked ? "avatar" : "text");
   };
 
+  const handleCheckIn = async (result: { ppEarned: number; milestone?: { day: number; badge: string; bonus: number } }) => {
+    await loadProgress();
+    
+    if (result.milestone) {
+      toast({
+        title: "🎉 Milestone Achievement!",
+        description: `${result.milestone.day}-day streak! Earned ${result.milestone.badge} badge and ${result.milestone.bonus} bonus PP!`,
+      });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-background relative">
       <MirrorBackground />
@@ -205,8 +216,10 @@ export default function Home() {
         {progress && (
           <StreakCounter
             currentStreak={progress.currentStreak}
+            bestStreak={progress.bestStreak}
             totalPractices={progress.totalPractices}
             totalPoints={progress.totalPoints}
+            onCheckIn={handleCheckIn}
           />
         )}
 

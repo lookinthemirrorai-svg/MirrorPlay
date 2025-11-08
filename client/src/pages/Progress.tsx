@@ -11,6 +11,8 @@ const ACHIEVEMENT_BADGES = [
   { id: 'first-steps', name: 'First Steps', description: 'Complete your first practice' },
   { id: '3-day-streak', name: '3-Day Streak', description: 'Practice for 3 days in a row' },
   { id: 'week-warrior', name: 'Week Warrior', description: 'Complete a 7-day streak' },
+  { id: 'month-master', name: 'Month Master', description: 'Complete a 30-day streak' },
+  { id: 'century-champion', name: 'Century Champion', description: 'Complete a 100-day streak' },
   { id: 'perfect-score', name: 'Perfect Score', description: 'Score 95+ in any tone' },
   { id: 'calm-master', name: 'Calm Master', description: 'Score 90+ in calm tone 5 times' },
   { id: 'explorer', name: 'Explorer', description: 'Try all tone categories' },

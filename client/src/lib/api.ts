@@ -48,6 +48,7 @@ export interface UserProgress {
   id: string;
   userId: string | null;
   currentStreak: number;
+  bestStreak?: number;
   totalPractices: number;
   totalPoints: number;
   badges: string[];
@@ -144,6 +145,40 @@ export async function getDailyChallenge(): Promise<DailyChallenge> {
   
   if (!response.ok) {
     throw new Error("Failed to fetch daily challenge");
+  }
+
+  return response.json();
+}
+
+export interface CheckInResponse {
+  streak: {
+    current: number;
+    best: number;
+    isNewStreak: boolean;
+    milestone: number | null;
+  };
+  ppEarned: number;
+  milestone?: {
+    day: number;
+    badge: string;
+    bonus: number;
+  } | null;
+  newBadges: string[];
+  newBalance: number;
+  alreadyCheckedIn?: boolean;
+}
+
+export async function checkIn(): Promise<CheckInResponse> {
+  const response = await fetch(`${API_BASE}/api/check-in`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Failed to check in" }));
+    throw new Error(error.error || "Failed to check in");
   }
 
   return response.json();

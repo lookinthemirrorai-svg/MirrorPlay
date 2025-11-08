@@ -76,6 +76,12 @@ export interface IStorage {
   getStreak(userId: string): Promise<Streak | undefined>;
   updateStreak(userId: string, updates: Partial<InsertStreak>): Promise<Streak>;
   createStreak(userId: string): Promise<Streak>;
+  checkDailyStreak(userId: string): Promise<{
+    current: number;
+    best: number;
+    isNewStreak: boolean;
+    milestone: number | null;
+  }>;
   
   // Challenge methods
   createChallenge(challenge: InsertChallenge): Promise<Challenge>;
@@ -275,6 +281,74 @@ export class DatabaseStorage implements IStorage {
       .returning();
       
     return updated;
+  }
+
+  async checkDailyStreak(userId: string): Promise<{
+    current: number;
+    best: number;
+    isNewStreak: boolean;
+    milestone: number | null;
+  }> {
+    let streak = await this.getStreak(userId);
+    
+    if (!streak) {
+      streak = await this.createStreak(userId);
+    }
+
+    const now = new Date();
+    const startOfToday = (d: Date) => new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()));
+    const today = startOfToday(now);
+    
+    const lastCheckin = streak.lastCheckin ? startOfToday(new Date(streak.lastCheckin)) : null;
+    
+    let newCurrent: number;
+    let isNewStreak = false;
+    let milestone: number | null = null;
+    
+    if (!lastCheckin) {
+      newCurrent = 1;
+      isNewStreak = true;
+    } else {
+      const daysDiff = Math.floor((today.getTime() - lastCheckin.getTime()) / (1000 * 60 * 60 * 24));
+      
+      if (daysDiff === 0) {
+        newCurrent = streak.current || 1;
+      } else if (daysDiff === 1) {
+        newCurrent = (streak.current || 0) + 1;
+        isNewStreak = true;
+      } else {
+        newCurrent = 1;
+        isNewStreak = true;
+      }
+    }
+    
+    const newBest = Math.max(newCurrent, streak.best || 0);
+    
+    const milestones = [3, 7, 30, 100];
+    if (isNewStreak) {
+      for (const m of milestones) {
+        if (newCurrent === m) {
+          milestone = m;
+          break;
+        }
+      }
+    }
+    
+    await db
+      .update(streaks)
+      .set({
+        current: newCurrent,
+        best: newBest,
+        lastCheckin: now,
+      })
+      .where(eq(streaks.userId, userId));
+    
+    return {
+      current: newCurrent,
+      best: newBest,
+      isNewStreak,
+      milestone,
+    };
   }
 
   // Challenge methods
