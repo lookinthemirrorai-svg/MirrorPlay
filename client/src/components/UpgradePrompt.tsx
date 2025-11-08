@@ -57,8 +57,9 @@ export default function UpgradePrompt({
   const [, setLocation] = useLocation();
 
   const suggestion =
-    TIER_SUGGESTIONS[limitType][currentTier as keyof typeof TIER_SUGGESTIONS[typeof limitType]] ||
-    TIER_SUGGESTIONS[limitType].free;
+    TIER_SUGGESTIONS[limitType][
+      currentTier as keyof (typeof TIER_SUGGESTIONS)[typeof limitType]
+    ] || TIER_SUGGESTIONS[limitType].free;
 
   const Icon = suggestion.icon;
 
@@ -75,16 +76,25 @@ export default function UpgradePrompt({
             <div className={`p-3 rounded-full bg-primary/10`}>
               <Icon className={`w-6 h-6 ${suggestion.color}`} />
             </div>
-            <AlertDialogTitle>Upgrade to {suggestion.suggestedTier}</AlertDialogTitle>
+            <AlertDialogTitle>
+              Upgrade to {suggestion.suggestedTier}
+            </AlertDialogTitle>
           </div>
           <AlertDialogDescription className="space-y-2 text-base">
             <p>{suggestion.message}</p>
-            <p className="font-semibold text-foreground">{suggestion.benefit}</p>
+            <p className="font-semibold text-foreground">
+              {suggestion.benefit}
+            </p>
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel data-testid="button-upgrade-cancel">Maybe Later</AlertDialogCancel>
-          <AlertDialogAction onClick={handleUpgrade} data-testid="button-upgrade-view">
+          <AlertDialogCancel data-testid="button-upgrade-cancel">
+            Maybe Later
+          </AlertDialogCancel>
+          <AlertDialogAction
+            onClick={handleUpgrade}
+            data-testid="button-upgrade-view"
+          >
             View Plans
           </AlertDialogAction>
         </AlertDialogFooter>

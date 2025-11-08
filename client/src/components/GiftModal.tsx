@@ -115,9 +115,13 @@ export default function GiftModal({
 
       if (!response.ok) {
         const error = await response.json();
-        
+
         // Check if this is a gift limit error (403)
-        if (response.status === 403 && error.upgradeRequired && error.currentTier) {
+        if (
+          response.status === 403 &&
+          error.upgradeRequired &&
+          error.currentTier
+        ) {
           onOpenChange(false);
           setRecipientUsername("");
           setPersonalMessage("");
@@ -126,7 +130,7 @@ export default function GiftModal({
           }
           return;
         }
-        
+
         throw new Error(error.error || "Failed to send gift");
       }
 

@@ -1,5 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Check, Crown, Sparkles, Zap } from "lucide-react";
@@ -74,7 +80,9 @@ export default function Subscription() {
           animate={{ opacity: 1, y: 0 }}
           className="text-center space-y-2"
         >
-          <h1 className="text-4xl font-semibold tracking-tight">Subscription Plans</h1>
+          <h1 className="text-4xl font-semibold tracking-tight">
+            Subscription Plans
+          </h1>
           <p className="text-muted-foreground text-lg">
             Choose the plan that fits your practice journey
           </p>
@@ -90,14 +98,26 @@ export default function Subscription() {
               <CardHeader>
                 <CardTitle>Your Current Plan</CardTitle>
                 <CardDescription>
-                  You're on the <strong>{TIER_FEATURES[currentTier as keyof typeof TIER_FEATURES].name}</strong> plan
+                  You're on the{" "}
+                  <strong>
+                    {
+                      TIER_FEATURES[currentTier as keyof typeof TIER_FEATURES]
+                        .name
+                    }
+                  </strong>{" "}
+                  plan
                 </CardDescription>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground">Practice Sessions Today</p>
-                    <p className="text-2xl font-semibold" data-testid="text-practices-used">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Practice Sessions Today
+                    </p>
+                    <p
+                      className="text-2xl font-semibold"
+                      data-testid="text-practices-used"
+                    >
                       {subscriptionData.usage.practicesUsedToday} /{" "}
                       {subscriptionData.dailyPracticeLimit === -1
                         ? "∞"
@@ -110,8 +130,13 @@ export default function Subscription() {
                     )}
                   </div>
                   <div className="space-y-1">
-                    <p className="text-sm font-medium text-muted-foreground">Gifts Sent Today</p>
-                    <p className="text-2xl font-semibold" data-testid="text-gifts-sent">
+                    <p className="text-sm font-medium text-muted-foreground">
+                      Gifts Sent Today
+                    </p>
+                    <p
+                      className="text-2xl font-semibold"
+                      data-testid="text-gifts-sent"
+                    >
                       {subscriptionData.usage.giftsUsedToday} /{" "}
                       {subscriptionData.dailyGiftLimit === -1
                         ? "∞"
@@ -166,9 +191,11 @@ export default function Subscription() {
                       </Badge>
                     </div>
                   )}
-                  
+
                   <CardHeader className="space-y-4 pt-8">
-                    <div className={`w-12 h-12 rounded-full ${tier.bgColor} flex items-center justify-center`}>
+                    <div
+                      className={`w-12 h-12 rounded-full ${tier.bgColor} flex items-center justify-center`}
+                    >
                       <Icon className={`w-6 h-6 ${tier.color}`} />
                     </div>
                     <div>
@@ -176,12 +203,14 @@ export default function Subscription() {
                       <div className="mt-2 flex items-baseline gap-1">
                         <span className="text-4xl font-bold">{tier.price}</span>
                         {tier.period && (
-                          <span className="text-muted-foreground">{tier.period}</span>
+                          <span className="text-muted-foreground">
+                            {tier.period}
+                          </span>
                         )}
                       </div>
                     </div>
                   </CardHeader>
-                  
+
                   <CardContent className="space-y-4">
                     <ul className="space-y-3">
                       {tier.features.map((feature, idx) => (
@@ -191,14 +220,18 @@ export default function Subscription() {
                         </li>
                       ))}
                     </ul>
-                    
+
                     <Button
                       className="w-full mt-6"
                       variant={isCurrentTier ? "secondary" : "default"}
                       disabled={isCurrentTier}
                       data-testid={`button-upgrade-${tierKey}`}
                     >
-                      {isCurrentTier ? "Current Plan" : tierKey === "free" ? "Downgrade" : "Upgrade"}
+                      {isCurrentTier
+                        ? "Current Plan"
+                        : tierKey === "free"
+                          ? "Downgrade"
+                          : "Upgrade"}
                     </Button>
                   </CardContent>
                 </Card>
@@ -214,7 +247,8 @@ export default function Subscription() {
           className="text-center text-sm text-muted-foreground"
         >
           <p>
-            Note: This is a demonstration of subscription tiers. Actual payment integration with Stripe is not implemented.
+            Note: This is a demonstration of subscription tiers. Actual payment
+            integration with Stripe is not implemented.
           </p>
         </motion.div>
       </div>

@@ -103,8 +103,8 @@ export async function analyzeText(
       .json()
       .catch(() => ({ error: "Failed to analyze" }));
     const errorMsg = error.error || "Failed to analyze tone";
-    const fullError = error.upgradeRequired 
-      ? `${errorMsg} currentTier: ${error.currentTier}` 
+    const fullError = error.upgradeRequired
+      ? `${errorMsg} currentTier: ${error.currentTier}`
       : errorMsg;
     throw new Error(fullError);
   }

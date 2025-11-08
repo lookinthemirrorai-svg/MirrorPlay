@@ -79,11 +79,14 @@ export default function Home() {
   });
   const [isRecording, setIsRecording] = useState(false);
   const [boostActive, setBoostActive] = useState(false);
-  const [boostInfo, setBoostInfo] = useState<{ multiplier: number; sessionsRemaining: number } | null>(null);
+  const [boostInfo, setBoostInfo] = useState<{
+    multiplier: number;
+    sessionsRemaining: number;
+  } | null>(null);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [limitReachedTier, setLimitReachedTier] = useState<string>("free");
   const { toast } = useToast();
-  
+
   const { data: subscriptionData } = useQuery({
     queryKey: ["/api/subscription"],
   });
@@ -224,7 +227,7 @@ export default function Home() {
       }
     } catch (error: any) {
       console.error("Analysis error:", error);
-      
+
       // Check if it's a practice limit error
       if (error.message && error.message.includes("limit reached")) {
         const tierMatch = error.message.match(/currentTier:\s*(\w+)/);
@@ -236,7 +239,8 @@ export default function Home() {
         toast({
           title: "Error",
           description:
-            error.message || "Failed to analyze your response. Please try again.",
+            error.message ||
+            "Failed to analyze your response. Please try again.",
           variant: "destructive",
         });
         setPracticeState("responding");
@@ -404,9 +408,12 @@ export default function Home() {
                 autoPlayVoice={mode === "avatar"}
                 enableAvatar={mode === "avatar"}
               />
-              
+
               {subscriptionData && (
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="text-practice-limit">
+                <div
+                  className="flex items-center justify-center gap-2 text-sm text-muted-foreground"
+                  data-testid="text-practice-limit"
+                >
                   <span>
                     {subscriptionData.dailyPracticeLimit === -1
                       ? `Unlimited practice (${subscriptionData.tierName})`
@@ -414,7 +421,7 @@ export default function Home() {
                   </span>
                 </div>
               )}
-              
+
               <Button
                 onClick={handleStartPractice}
                 className="w-full"
@@ -498,7 +505,7 @@ export default function Home() {
           )}
         </AnimatePresence>
       </div>
-      
+
       <UpgradePrompt
         open={showUpgradePrompt}
         onOpenChange={setShowUpgradePrompt}

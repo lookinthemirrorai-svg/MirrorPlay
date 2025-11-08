@@ -97,7 +97,7 @@ function Navigation() {
               </Button>
             </Link>
           </div>
-          
+
           <Link href="/subscription">
             <Button
               variant={location === "/subscription" ? "secondary" : "ghost"}
@@ -106,8 +106,10 @@ function Navigation() {
               data-testid="link-subscription"
             >
               <Crown className="w-4 h-4" />
-              <Badge 
-                className={tierBadgeColors[currentTier as keyof typeof tierBadgeColors]}
+              <Badge
+                className={
+                  tierBadgeColors[currentTier as keyof typeof tierBadgeColors]
+                }
                 data-testid="badge-current-tier"
               >
                 {tierNames[currentTier as keyof typeof tierNames]}

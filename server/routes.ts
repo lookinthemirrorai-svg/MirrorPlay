@@ -862,10 +862,7 @@ export function registerRoutes(app: Express, storage: IStorage) {
 
       let dailyGiftsSent = senderProgress.dailyGiftsSent || 0;
 
-      if (
-        !lastGiftReset ||
-        lastGiftReset.getTime() < startOfToday.getTime()
-      ) {
+      if (!lastGiftReset || lastGiftReset.getTime() < startOfToday.getTime()) {
         dailyGiftsSent = 0;
       }
 
@@ -989,22 +986,25 @@ export function registerRoutes(app: Express, storage: IStorage) {
     try {
       // This endpoint could be protected by an API key in production
       // For now, we'll allow it for testing purposes
-      
+
       // Note: This implementation resets counters on-demand for all users
       // In production, you'd want to either:
       // 1. Call this from a cron job daily at midnight
       // 2. Or implement automatic reset check in the endpoints (which we already do)
-      
+
       // Since we're already doing automatic resets in the endpoints,
       // this endpoint is mainly for manual testing or forced resets
-      
-      res.json({ 
-        message: "Daily limits are reset automatically per user when they interact with the app. This endpoint is not necessary in the current implementation.",
-        info: "Counters reset automatically when users make requests after midnight."
+
+      res.json({
+        message:
+          "Daily limits are reset automatically per user when they interact with the app. This endpoint is not necessary in the current implementation.",
+        info: "Counters reset automatically when users make requests after midnight.",
       });
     } catch (error: any) {
       console.error("Reset daily limits error:", error);
-      res.status(500).json({ error: error.message || "Failed to reset limits" });
+      res
+        .status(500)
+        .json({ error: error.message || "Failed to reset limits" });
     }
   });
 }

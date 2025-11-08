@@ -1,10 +1,25 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
-import { Heart, Award, Zap, Gem, Gift, Send, Inbox, Sparkles } from "lucide-react";
+import {
+  Heart,
+  Award,
+  Zap,
+  Gem,
+  Gift,
+  Send,
+  Inbox,
+  Sparkles,
+} from "lucide-react";
 import GiftModal from "@/components/GiftModal";
 import UpgradePrompt from "@/components/UpgradePrompt";
 import MirrorBackground from "@/components/MirrorBackground";
@@ -12,48 +27,50 @@ import { motion } from "framer-motion";
 import { formatDistanceToNow } from "date-fns";
 
 const GIFT_TYPES = {
-  encouragement: { 
-    costPP: 50, 
+  encouragement: {
+    costPP: 50,
     name: "Encouragement",
     description: "Gives receiver +25 PP bonus",
     message: "You're making great progress!",
     icon: Heart,
     color: "text-pink-500",
-    bgColor: "bg-pink-500/10"
+    bgColor: "bg-pink-500/10",
   },
-  affirmation: { 
-    costPP: 100, 
+  affirmation: {
+    costPP: 100,
     name: "Affirmation",
     description: "Unlocks 'Affirmed' badge",
     message: "Your growth is inspiring!",
     icon: Award,
     color: "text-yellow-500",
-    bgColor: "bg-yellow-500/10"
+    bgColor: "bg-yellow-500/10",
   },
-  growth_boost: { 
-    costPP: 200, 
+  growth_boost: {
+    costPP: 200,
     name: "Growth Boost",
     description: "2x PP for next 3 sessions",
     message: "Keep leveling up!",
     icon: Zap,
     color: "text-blue-500",
-    bgColor: "bg-blue-500/10"
+    bgColor: "bg-blue-500/10",
   },
-  reflection_gem: { 
-    costPP: 150, 
+  reflection_gem: {
+    costPP: 150,
     name: "Reflection Gem",
     description: "Premium prompts for 24h",
     message: "Unlock deeper insights!",
     icon: Gem,
     color: "text-purple-500",
-    bgColor: "bg-purple-500/10"
-  }
+    bgColor: "bg-purple-500/10",
+  },
 } as const;
 
 type GiftType = keyof typeof GIFT_TYPES;
 
 export default function Gifts() {
-  const [selectedGiftType, setSelectedGiftType] = useState<GiftType | undefined>();
+  const [selectedGiftType, setSelectedGiftType] = useState<
+    GiftType | undefined
+  >();
   const [modalOpen, setModalOpen] = useState(false);
   const [showUpgradePrompt, setShowUpgradePrompt] = useState(false);
   const [limitReachedTier, setLimitReachedTier] = useState<string>("free");
@@ -114,11 +131,17 @@ export default function Gifts() {
           <div className="flex items-center justify-center gap-2 pt-2">
             <Sparkles className="w-4 h-4 text-primary" />
             <span className="text-lg font-medium" data-testid="text-pp-balance">
-              Your Balance: <span className="text-primary font-bold">{currentBalance} PP</span>
+              Your Balance:{" "}
+              <span className="text-primary font-bold">
+                {currentBalance} PP
+              </span>
             </span>
           </div>
           {subscriptionData && (
-            <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground" data-testid="text-gift-limit">
+            <div
+              className="flex items-center justify-center gap-2 text-sm text-muted-foreground"
+              data-testid="text-gift-limit"
+            >
               <span>
                 {subscriptionData.dailyGiftLimit === -1
                   ? `Unlimited gifts (${subscriptionData.tierName})`
@@ -145,7 +168,7 @@ export default function Gifts() {
                 {Object.entries(GIFT_TYPES).map(([key, gift]) => {
                   const Icon = gift.icon;
                   const canAfford = currentBalance >= gift.costPP;
-                  
+
                   return (
                     <motion.div
                       key={key}
@@ -162,15 +185,19 @@ export default function Gifts() {
                               <Icon className={`w-6 h-6 ${gift.color}`} />
                             </div>
                             <div className="flex-1">
-                              <h3 className="font-semibold text-lg">{gift.name}</h3>
-                              <p className="text-sm text-muted-foreground">{gift.description}</p>
+                              <h3 className="font-semibold text-lg">
+                                {gift.name}
+                              </h3>
+                              <p className="text-sm text-muted-foreground">
+                                {gift.description}
+                              </p>
                             </div>
                           </div>
-                          
+
                           <div className="text-xs italic text-muted-foreground pl-[52px]">
                             "{gift.message}"
                           </div>
-                          
+
                           <div className="flex items-center justify-between pt-2 border-t">
                             <Badge variant="secondary" className="font-bold">
                               {gift.costPP} PP
@@ -185,7 +212,7 @@ export default function Gifts() {
                               Send Gift
                             </Button>
                           </div>
-                          
+
                           {!canAfford && (
                             <div className="text-xs text-destructive">
                               Need {gift.costPP - currentBalance} more PP
@@ -234,26 +261,44 @@ export default function Gifts() {
                       {giftsReceived.map((gift: any) => {
                         const giftInfo = GIFT_TYPES[gift.kind as GiftType];
                         const Icon = giftInfo?.icon || Gift;
-                        
+
                         return (
-                          <Card key={gift.id} className="border-primary/10" data-testid={`gift-received-${gift.id}`}>
+                          <Card
+                            key={gift.id}
+                            className="border-primary/10"
+                            data-testid={`gift-received-${gift.id}`}
+                          >
                             <CardContent className="p-4">
                               <div className="flex items-start gap-3">
-                                <div className={`p-2 rounded-full ${giftInfo?.bgColor || 'bg-primary/10'}`}>
-                                  <Icon className={`w-5 h-5 ${giftInfo?.color || 'text-primary'}`} />
+                                <div
+                                  className={`p-2 rounded-full ${giftInfo?.bgColor || "bg-primary/10"}`}
+                                >
+                                  <Icon
+                                    className={`w-5 h-5 ${giftInfo?.color || "text-primary"}`}
+                                  />
                                 </div>
                                 <div className="flex-1">
                                   <div className="flex items-center justify-between">
-                                    <span className="font-semibold">{giftInfo?.name || gift.kind}</span>
+                                    <span className="font-semibold">
+                                      {giftInfo?.name || gift.kind}
+                                    </span>
                                     <span className="text-xs text-muted-foreground">
-                                      {formatDistanceToNow(new Date(gift.createdAt), { addSuffix: true })}
+                                      {formatDistanceToNow(
+                                        new Date(gift.createdAt),
+                                        { addSuffix: true },
+                                      )}
                                     </span>
                                   </div>
                                   <div className="text-sm text-muted-foreground">
-                                    From: <span className="font-medium">{gift.senderUsername || "Anonymous"}</span>
+                                    From:{" "}
+                                    <span className="font-medium">
+                                      {gift.senderUsername || "Anonymous"}
+                                    </span>
                                   </div>
                                   {gift.message && (
-                                    <div className="text-sm mt-1 italic">"{gift.message}"</div>
+                                    <div className="text-sm mt-1 italic">
+                                      "{gift.message}"
+                                    </div>
                                   )}
                                 </div>
                               </div>
@@ -283,26 +328,44 @@ export default function Gifts() {
                       {giftsSent.map((gift: any) => {
                         const giftInfo = GIFT_TYPES[gift.kind as GiftType];
                         const Icon = giftInfo?.icon || Gift;
-                        
+
                         return (
-                          <Card key={gift.id} className="border-primary/10" data-testid={`gift-sent-${gift.id}`}>
+                          <Card
+                            key={gift.id}
+                            className="border-primary/10"
+                            data-testid={`gift-sent-${gift.id}`}
+                          >
                             <CardContent className="p-4">
                               <div className="flex items-start gap-3">
-                                <div className={`p-2 rounded-full ${giftInfo?.bgColor || 'bg-primary/10'}`}>
-                                  <Icon className={`w-5 h-5 ${giftInfo?.color || 'text-primary'}`} />
+                                <div
+                                  className={`p-2 rounded-full ${giftInfo?.bgColor || "bg-primary/10"}`}
+                                >
+                                  <Icon
+                                    className={`w-5 h-5 ${giftInfo?.color || "text-primary"}`}
+                                  />
                                 </div>
                                 <div className="flex-1">
                                   <div className="flex items-center justify-between">
-                                    <span className="font-semibold">{giftInfo?.name || gift.kind}</span>
+                                    <span className="font-semibold">
+                                      {giftInfo?.name || gift.kind}
+                                    </span>
                                     <span className="text-xs text-muted-foreground">
-                                      {formatDistanceToNow(new Date(gift.createdAt), { addSuffix: true })}
+                                      {formatDistanceToNow(
+                                        new Date(gift.createdAt),
+                                        { addSuffix: true },
+                                      )}
                                     </span>
                                   </div>
                                   <div className="text-sm text-muted-foreground">
-                                    To: <span className="font-medium">{gift.receiverUsername || "Anonymous"}</span>
+                                    To:{" "}
+                                    <span className="font-medium">
+                                      {gift.receiverUsername || "Anonymous"}
+                                    </span>
                                   </div>
                                   {gift.message && (
-                                    <div className="text-sm mt-1 italic">"{gift.message}"</div>
+                                    <div className="text-sm mt-1 italic">
+                                      "{gift.message}"
+                                    </div>
                                   )}
                                   <div className="text-xs text-muted-foreground mt-1">
                                     Cost: {giftInfo?.costPP || gift.costPP} PP
@@ -329,7 +392,7 @@ export default function Gifts() {
         currentBalance={currentBalance}
         onLimitReached={handleLimitReached}
       />
-      
+
       <UpgradePrompt
         open={showUpgradePrompt}
         onOpenChange={setShowUpgradePrompt}

@@ -41,27 +41,30 @@ export function canPerformAction(
   action: "practice" | "send_gift",
   todayCount: number,
 ): { allowed: boolean; limit: number; remaining: number } {
-  const tierInfo = SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
-  
-  const limit = action === "practice" 
-    ? tierInfo.dailyPracticeLimit 
-    : tierInfo.dailyGiftLimit;
-  
+  const tierInfo =
+    SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
+
+  const limit =
+    action === "practice"
+      ? tierInfo.dailyPracticeLimit
+      : tierInfo.dailyGiftLimit;
+
   // -1 means unlimited
   if (limit === -1) {
     return { allowed: true, limit: -1, remaining: -1 };
   }
-  
+
   const remaining = limit - todayCount;
   return {
     allowed: remaining > 0,
     limit,
-    remaining: Math.max(0, remaining)
+    remaining: Math.max(0, remaining),
   };
 }
 
 export function getPPMultiplier(tier: string): number {
-  const tierInfo = SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
+  const tierInfo =
+    SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
   return tierInfo.ppMultiplier;
 }
 
@@ -70,6 +73,7 @@ export function getTierInfo(tier: string) {
 }
 
 export function hasFeature(tier: string, feature: string): boolean {
-  const tierInfo = SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
+  const tierInfo =
+    SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
   return tierInfo.features.includes(feature);
 }

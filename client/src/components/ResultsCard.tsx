@@ -171,24 +171,31 @@ export default function ResultsCard({
             <CardContent className="pt-6">
               <div className="flex items-center justify-center gap-3">
                 <motion.div
-                  animate={{ 
+                  animate={{
                     rotate: [0, 360],
-                    scale: [1, 1.2, 1]
+                    scale: [1, 1.2, 1],
                   }}
-                  transition={{ 
-                    duration: 2, 
+                  transition={{
+                    duration: 2,
                     repeat: Infinity,
-                    repeatType: "reverse"
+                    repeatType: "reverse",
                   }}
                 >
-                  <Zap className="w-10 h-10 text-blue-500" data-testid="icon-boost-active" />
+                  <Zap
+                    className="w-10 h-10 text-blue-500"
+                    data-testid="icon-boost-active"
+                  />
                 </motion.div>
                 <div className="text-center">
-                  <h3 className="text-2xl font-bold text-blue-500" data-testid="text-boost-multiplier">
+                  <h3
+                    className="text-2xl font-bold text-blue-500"
+                    data-testid="text-boost-multiplier"
+                  >
                     {boostInfo.multiplier}x PP BOOST ACTIVE!
                   </h3>
                   <p className="text-sm text-muted-foreground">
-                    {boostInfo.sessionsRemaining} session{boostInfo.sessionsRemaining !== 1 ? 's' : ''} remaining
+                    {boostInfo.sessionsRemaining} session
+                    {boostInfo.sessionsRemaining !== 1 ? "s" : ""} remaining
                   </p>
                 </div>
               </div>
