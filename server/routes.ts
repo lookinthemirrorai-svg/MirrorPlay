@@ -2,11 +2,11 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { analyzeTone, generateSpeech } from "./lib/openai";
-import { insertSessionSchema } from "@shared/schema";
+import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
 
 export async function registerRoutes(app: Express): Promise<Server> {
   
-  // Analyze tone endpoint
+  // Analyze tone endpoint with optional vocal metrics
   app.post("/api/analyze", async (req, res) => {
     try {
       // Validate request body using Zod schema
@@ -25,7 +25,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
         });
       }
 
-      const { text } = req.body;
+      const { text, vocalMetrics } = req.body;
       
       if (!text || typeof text !== "string" || text.trim().length === 0) {
         return res.status(400).json({ error: "Text is required" });
@@ -110,10 +110,35 @@ export async function registerRoutes(app: Express): Promise<Server> {
         lastPracticeDate: now,
       });
 
+      // Save vocal metrics if provided
+      let savedVocalMetrics = null;
+      if (vocalMetrics) {
+        console.log('[API] Received vocal metrics:', vocalMetrics);
+        const vocalValidation = insertVocalMetricsSchema.safeParse({
+          sessionId: session.id,
+          ...vocalMetrics,
+        });
+        
+        if (!vocalValidation.success) {
+          console.error("[API] Vocal metrics validation failed:", vocalValidation.error);
+          return res.status(400).json({ 
+            error: "Invalid vocal metrics",
+            details: vocalValidation.error.errors 
+          });
+        }
+        
+        console.log('[API] Saving vocal metrics to database...');
+        savedVocalMetrics = await storage.createVocalMetrics(vocalValidation.data);
+        console.log('[API] Saved vocal metrics:', savedVocalMetrics.id);
+      } else {
+        console.log('[API] No vocal metrics provided in request');
+      }
+
       res.json({
         session,
         result,
         newBadges: newBadges.filter(b => !badges.includes(b)),
+        vocalMetrics: savedVocalMetrics,
       });
     } catch (error: any) {
       console.error("Analysis error:", error);

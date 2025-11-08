@@ -17,6 +17,19 @@ export interface ToneAnalysisResponse {
     explanation: string;
   };
   newBadges: string[];
+  vocalMetrics?: {
+    id: string;
+    sessionId: string;
+    avgPitch: number;
+    minPitch: number | null;
+    maxPitch: number | null;
+    pitchVariance: number | null;
+    avgVolume: number;
+    minVolume: number | null;
+    maxVolume: number | null;
+    speakingRate: number;
+    createdAt: string;
+  } | null;
 }
 
 export interface Session {
@@ -39,13 +52,27 @@ export interface UserProgress {
   lastPracticeDate: string | null;
 }
 
-export async function analyzeText(text: string): Promise<ToneAnalysisResponse> {
+export interface VocalMetricsPayload {
+  avgPitch: number;
+  minPitch?: number;
+  maxPitch?: number;
+  pitchVariance?: number;
+  avgVolume: number;
+  minVolume?: number;
+  maxVolume?: number;
+  speakingRate: number;
+}
+
+export async function analyzeText(
+  text: string, 
+  vocalMetrics?: VocalMetricsPayload
+): Promise<ToneAnalysisResponse> {
   const response = await fetch(`${API_BASE}/api/analyze`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ text }),
+    body: JSON.stringify({ text, vocalMetrics }),
   });
 
   if (!response.ok) {

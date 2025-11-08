@@ -4,9 +4,17 @@ import {
   type Session,
   type InsertSession,
   type UserProgress,
-  type InsertUserProgress
+  type InsertUserProgress,
+  type VocalMetrics,
+  type InsertVocalMetrics,
+  users,
+  sessions,
+  userProgress as userProgressTable,
+  vocalMetrics as vocalMetricsTable,
 } from "@shared/schema";
 import { randomUUID } from "crypto";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -23,93 +31,74 @@ export interface IStorage {
   getUserProgress(userId: string): Promise<UserProgress | undefined>;
   updateUserProgress(userId: string, progress: Partial<UserProgress>): Promise<UserProgress>;
   createUserProgress(progress: InsertUserProgress): Promise<UserProgress>;
+  
+  // Vocal metrics methods
+  createVocalMetrics(metrics: InsertVocalMetrics): Promise<VocalMetrics>;
+  getVocalMetricsBySession(sessionId: string): Promise<VocalMetrics | undefined>;
 }
 
-export class MemStorage implements IStorage {
-  private users: Map<string, User>;
-  private sessions: Map<string, Session>;
-  private userProgress: Map<string, UserProgress>;
-
-  constructor() {
-    this.users = new Map();
-    this.sessions = new Map();
-    this.userProgress = new Map();
-  }
-
+// Database storage implementation using PostgreSQL
+export class DatabaseStorage implements IStorage {
   async getUser(id: string): Promise<User | undefined> {
-    return this.users.get(id);
+    const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user || undefined;
   }
 
   async getUserByUsername(username: string): Promise<User | undefined> {
-    return Array.from(this.users.values()).find(
-      (user) => user.username === username,
-    );
+    const [user] = await db.select().from(users).where(eq(users.username, username));
+    return user || undefined;
   }
 
   async createUser(insertUser: InsertUser): Promise<User> {
-    const id = randomUUID();
-    const user: User = { ...insertUser, id };
-    this.users.set(id, user);
+    const [user] = await db.insert(users).values(insertUser).returning();
     return user;
   }
 
   async createSession(insertSession: InsertSession): Promise<Session> {
-    const id = randomUUID();
-    const session: Session = {
-      id,
-      userId: insertSession.userId ?? null,
-      text: insertSession.text,
-      tone: insertSession.tone,
-      score: insertSession.score,
-      tips: insertSession.tips ?? null,
-      createdAt: new Date(),
-    };
-    this.sessions.set(id, session);
+    const [session] = await db.insert(sessions).values(insertSession).returning();
     return session;
   }
 
   async getSessions(userId?: string, limit: number = 20): Promise<Session[]> {
-    let sessions = Array.from(this.sessions.values());
-    
     if (userId) {
-      sessions = sessions.filter(s => s.userId === userId);
+      return await db
+        .select()
+        .from(sessions)
+        .where(eq(sessions.userId, userId))
+        .orderBy(desc(sessions.createdAt))
+        .limit(limit);
     }
     
-    return sessions
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
+    return await db
+      .select()
+      .from(sessions)
+      .orderBy(desc(sessions.createdAt))
+      .limit(limit);
   }
 
   async getSessionById(id: string): Promise<Session | undefined> {
-    return this.sessions.get(id);
+    const [session] = await db.select().from(sessions).where(eq(sessions.id, id));
+    return session || undefined;
   }
 
   async getUserProgress(userId: string): Promise<UserProgress | undefined> {
-    return this.userProgress.get(userId);
+    const [progress] = await db
+      .select()
+      .from(userProgressTable)
+      .where(eq(userProgressTable.userId, userId));
+    return progress || undefined;
   }
 
   async createUserProgress(insertProgress: InsertUserProgress): Promise<UserProgress> {
-    const id = randomUUID();
-    const progress: UserProgress = {
-      id,
-      userId: insertProgress.userId ?? null,
-      currentStreak: insertProgress.currentStreak ?? 0,
-      totalPractices: insertProgress.totalPractices ?? 0,
-      totalPoints: insertProgress.totalPoints ?? 0,
-      badges: insertProgress.badges ?? [],
-      lastPracticeDate: insertProgress.lastPracticeDate ?? null,
-    };
-    
-    const userId = insertProgress.userId ?? null;
-    if (userId) {
-      this.userProgress.set(userId, progress);
-    }
-    
+    const [progress] = await db
+      .insert(userProgressTable)
+      .values(insertProgress)
+      .returning();
     return progress;
   }
 
   async updateUserProgress(userId: string, updates: Partial<UserProgress>): Promise<UserProgress> {
-    let progress = this.userProgress.get(userId);
+    let progress = await this.getUserProgress(userId);
     
     if (!progress) {
       progress = await this.createUserProgress({ 
@@ -122,14 +111,30 @@ export class MemStorage implements IStorage {
       });
     }
     
-    const updated: UserProgress = {
-      ...progress,
-      ...updates,
-    };
-    
-    this.userProgress.set(userId, updated);
+    const [updated] = await db
+      .update(userProgressTable)
+      .set(updates)
+      .where(eq(userProgressTable.userId, userId))
+      .returning();
+      
     return updated;
+  }
+
+  async createVocalMetrics(metrics: InsertVocalMetrics): Promise<VocalMetrics> {
+    const [vocalMetric] = await db
+      .insert(vocalMetricsTable)
+      .values(metrics)
+      .returning();
+    return vocalMetric;
+  }
+
+  async getVocalMetricsBySession(sessionId: string): Promise<VocalMetrics | undefined> {
+    const [metrics] = await db
+      .select()
+      .from(vocalMetricsTable)
+      .where(eq(vocalMetricsTable.sessionId, sessionId));
+    return metrics || undefined;
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

@@ -32,8 +32,12 @@ Preferred communication style: Simple, everyday language.
 **Key Features**
 - Daily challenge system with prompt rotation
 - Real-time tone analysis with visual feedback (ProgressMeter component)
-- Gamification: streak tracking, points system, badge collection
+- Multimodal vocal analysis: pitch tracking, volume monitoring, speaking rate calculation
+- Web Audio API integration for acoustic feature extraction
+- Speech Recognition API for voice-to-text transcription
+- Gamification: streak tracking, points system, badge collection (7 achievements)
 - Session history with recent practice view
+- Actionable vocal feedback (e.g., "Your pitch is 240Hz, lower to 180Hz for authority")
 - Responsive design with mobile-first approach (breakpoints: 640px, 768px, 1024px)
 
 ### Backend Architecture
@@ -44,16 +48,23 @@ Preferred communication style: Simple, everyday language.
 - Production mode serves static built files
 
 **API Endpoints**
-- `POST /api/analyze` - Analyzes user text input for emotional tone
-- Session management and user progress tracking endpoints
+- `POST /api/analyze` - Analyzes text for emotional tone + saves vocal metrics
+  - Accepts: { text, vocalMetrics?: { avgPitch, avgVolume, speakingRate, ... } }
+  - Returns: { session, result, newBadges, vocalMetrics }
+- `GET /api/sessions?limit=N` - Retrieve recent practice sessions
+- `GET /api/progress` - Get user gamification stats
+- `POST /api/tts` - Generate speech from text via OpenAI TTS
 - Anonymous user support (default userId: "anonymous")
 
 **Data Flow**
-1. User submits text response to daily prompt
-2. Backend calls OpenAI GPT-5 API for tone analysis
-3. Session record created in database
-4. User progress updated (streak, points, badges)
-5. Results returned to frontend with new badges earned
+1. User records voice response to daily prompt
+2. Web Audio API analyzes pitch (Hz), volume (dB), speaking rate (WPM)
+3. Speech Recognition API transcribes audio to text
+4. Frontend sends text + vocal metrics to POST /api/analyze
+5. Backend calls OpenAI GPT-5 API for tone analysis
+6. Session and vocal metrics records created in database
+7. User progress updated (streak, points, badges)
+8. Results returned to frontend with vocal feedback and new badges earned
 
 ### Data Storage
 
@@ -63,15 +74,19 @@ Preferred communication style: Simple, everyday language.
 - Neon Serverless driver for PostgreSQL connections
 
 **Schema Design**
-Three main tables:
+Four main tables:
 1. **users** - User authentication (id, username, password)
 2. **sessions** - Practice session records (id, userId, text, tone, score, tips, createdAt)
 3. **userProgress** - Gamification data (id, userId, currentStreak, totalPractices, totalPoints, badges, lastPracticeDate)
+4. **vocalMetrics** - Vocal delivery analysis (id, sessionId, avgPitch, minPitch, maxPitch, pitchVariance, avgVolume, minVolume, maxVolume, speakingRate, createdAt)
+   - Uses REAL types for floating-point precision
+   - Foreign key constraint on sessionId (CASCADE delete)
+   - Indexed on sessionId for efficient lookups
 
-**In-Memory Fallback**
-- MemStorage class provides in-memory storage implementation
-- Used when database is unavailable or for testing
-- Implements same IStorage interface as database layer
+**Data Persistence**
+- DatabaseStorage class uses Drizzle ORM with PostgreSQL
+- All data persists to Neon Serverless database
+- Automatic foreign key cascades maintain referential integrity
 
 ### External Dependencies
 

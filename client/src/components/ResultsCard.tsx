@@ -1,18 +1,64 @@
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import ProgressMeter from "./ProgressMeter";
-import { RefreshCw, TrendingUp, Check } from "lucide-react";
+import { RefreshCw, TrendingUp, Check, Activity } from "lucide-react";
 import { motion } from "framer-motion";
+
+interface VocalMetrics {
+  avgPitch: number;
+  avgVolume: number;
+  speakingRate: number;
+  pitchVariance?: number;
+}
 
 interface ResultsCardProps {
   tone: string;
   score: number;
   tips: string[];
+  vocalMetrics?: VocalMetrics;
   onRetry?: () => void;
   onContinue?: () => void;
 }
 
-export default function ResultsCard({ tone, score, tips, onRetry, onContinue }: ResultsCardProps) {
+function getVocalFeedback(metrics: VocalMetrics): string[] {
+  const feedback: string[] = [];
+  
+  if (metrics.avgPitch > 0) {
+    if (metrics.avgPitch > 240) {
+      feedback.push(`Your pitch is ${metrics.avgPitch}Hz. Try lowering to 180-220Hz for more authority.`);
+    } else if (metrics.avgPitch < 140) {
+      feedback.push(`Your pitch is ${metrics.avgPitch}Hz. Try raising it slightly to 160-200Hz for better clarity.`);
+    } else {
+      feedback.push(`Your pitch (${metrics.avgPitch}Hz) is in a good range for clear communication.`);
+    }
+  }
+  
+  if (metrics.avgVolume > -60) {
+    if (metrics.avgVolume > -15) {
+      feedback.push(`Volume is strong (${metrics.avgVolume}dB). Great projection!`);
+    } else if (metrics.avgVolume < -30) {
+      feedback.push(`Volume is low (${metrics.avgVolume}dB). Speak louder for better engagement.`);
+    } else {
+      feedback.push(`Volume (${metrics.avgVolume}dB) is well-balanced.`);
+    }
+  }
+  
+  if (metrics.speakingRate > 0) {
+    if (metrics.speakingRate > 160) {
+      feedback.push(`Speaking at ${metrics.speakingRate} WPM. Slow down to 120-150 WPM for clarity.`);
+    } else if (metrics.speakingRate < 100) {
+      feedback.push(`Speaking at ${metrics.speakingRate} WPM. Speed up to 120-140 WPM for energy.`);
+    } else {
+      feedback.push(`Speaking rate (${metrics.speakingRate} WPM) is ideal for understanding.`);
+    }
+  }
+  
+  return feedback;
+}
+
+export default function ResultsCard({ tone, score, tips, vocalMetrics, onRetry, onContinue }: ResultsCardProps) {
+  const vocalFeedback = vocalMetrics ? getVocalFeedback(vocalMetrics) : [];
+  
   return (
     <motion.div
       initial={{ opacity: 0, y: 20 }}
@@ -29,7 +75,7 @@ export default function ResultsCard({ tone, score, tips, onRetry, onContinue }: 
           <div className="space-y-3">
             <h4 className="text-sm font-medium flex items-center gap-2">
               <TrendingUp className="w-4 h-4" />
-              Tips to Improve
+              Communication Tips
             </h4>
             <ul className="space-y-2">
               {tips.map((tip, index) => (
@@ -46,6 +92,30 @@ export default function ResultsCard({ tone, score, tips, onRetry, onContinue }: 
               ))}
             </ul>
           </div>
+
+          {vocalFeedback.length > 0 && (
+            <div className="space-y-3">
+              <h4 className="text-sm font-medium flex items-center gap-2">
+                <Activity className="w-4 h-4" />
+                Vocal Delivery Feedback
+              </h4>
+              <ul className="space-y-2">
+                {vocalFeedback.map((feedback, index) => (
+                  <motion.li
+                    key={index}
+                    initial={{ opacity: 0, x: -10 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ delay: (tips.length + index) * 0.1 }}
+                    className="flex items-start gap-2 text-sm"
+                    data-testid={`vocal-feedback-${index}`}
+                  >
+                    <Check className="w-4 h-4 text-accent mt-0.5 flex-shrink-0" />
+                    <span>{feedback}</span>
+                  </motion.li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="flex gap-3 pt-2">
             {onRetry && (

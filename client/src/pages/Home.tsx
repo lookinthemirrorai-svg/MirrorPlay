@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import ChallengeCard from "@/components/ChallengeCard";
-import VoiceRecorder from "@/components/VoiceRecorder";
+import EnhancedVoiceRecorder, { type RecordingResult } from "@/components/EnhancedVoiceRecorder";
 import ResultsCard from "@/components/ResultsCard";
 import StreakCounter from "@/components/StreakCounter";
 import { Sparkles } from "lucide-react";
@@ -28,8 +28,19 @@ type PracticeState = "idle" | "responding" | "analyzing" | "results";
 
 export default function Home() {
   const [practiceState, setPracticeState] = useState<PracticeState>("idle");
-  const [responseText, setResponseText] = useState("");
-  const [results, setResults] = useState<{ tone: string; score: number; tips: string[]; explanation: string } | null>(null);
+  const [recordingResult, setRecordingResult] = useState<RecordingResult | null>(null);
+  const [results, setResults] = useState<{ 
+    tone: string; 
+    score: number; 
+    tips: string[]; 
+    explanation: string;
+    vocalMetrics?: {
+      avgPitch: number;
+      avgVolume: number;
+      speakingRate: number;
+      pitchVariance?: number;
+    };
+  } | null>(null);
   const [progress, setProgress] = useState<UserProgress | null>(null);
   const [newBadges, setNewBadges] = useState<string[]>([]);
   const { toast } = useToast();
@@ -56,20 +67,42 @@ export default function Home() {
 
   const handleStartPractice = () => {
     setPracticeState("responding");
-    setResponseText("");
+    setRecordingResult(null);
     setResults(null);
     setNewBadges([]);
   };
 
-  const handleSubmitResponse = async () => {
-    if (!responseText.trim()) return;
+  const handleRecordingComplete = async (result: RecordingResult) => {
+    if (!result.transcript.trim()) {
+      toast({
+        title: "No Speech Detected",
+        description: "Please record your response and try again.",
+        variant: "destructive",
+      });
+      return;
+    }
     
+    console.log('[Home] Recording complete:', { 
+      transcript: result.transcript.substring(0, 50), 
+      vocalMetrics: result.vocalMetrics 
+    });
+    
+    setRecordingResult(result);
     setPracticeState("analyzing");
     
     try {
-      const response = await analyzeText(responseText.trim());
+      // Send vocal metrics to backend for persistence
+      console.log('[Home] Sending to backend:', { vocalMetrics: result.vocalMetrics });
+      const response = await analyzeText(result.transcript.trim(), result.vocalMetrics);
+      console.log('[Home] Backend response:', { vocalMetrics: response.vocalMetrics });
       
-      setResults(response.result);
+      // Combine text analysis with vocal metrics
+      const enhancedResults = {
+        ...response.result,
+        vocalMetrics: result.vocalMetrics,
+      };
+      
+      setResults(enhancedResults as any);
       setNewBadges(response.newBadges);
       setPracticeState("results");
       
@@ -96,13 +129,13 @@ export default function Home() {
 
   const handleRetry = () => {
     setPracticeState("responding");
-    setResponseText("");
+    setRecordingResult(null);
     setResults(null);
   };
 
   const handleContinue = () => {
     setPracticeState("idle");
-    setResponseText("");
+    setRecordingResult(null);
     setResults(null);
   };
 
@@ -169,18 +202,9 @@ export default function Home() {
                 enableVoice={true}
                 autoPlayVoice={true}
               />
-              <VoiceRecorder 
-                onTranscriptChange={setResponseText}
+              <EnhancedVoiceRecorder 
+                onRecordingComplete={handleRecordingComplete}
               />
-              <Button
-                onClick={handleSubmitResponse}
-                disabled={!responseText.trim()}
-                className="w-full"
-                size="lg"
-                data-testid="button-submit-response"
-              >
-                Get Feedback
-              </Button>
             </motion.div>
           )}
 
@@ -212,6 +236,7 @@ export default function Home() {
                 tone={results.tone}
                 score={results.score}
                 tips={results.tips}
+                vocalMetrics={results.vocalMetrics}
                 onRetry={handleRetry}
                 onContinue={handleContinue}
               />
