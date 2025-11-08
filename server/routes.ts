@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { IStorage } from "./storage";
 import { insertSessionSchema, insertVocalMetricsSchema } from "@shared/schema";
 import { analyzeTone, generateSpeech } from "./lib/openai";
+import { calculateLevel, getUnlockedBadges, getAllLevelBadges } from "./lib/levels";
 
 export function registerRoutes(app: Express, storage: IStorage) {
   // helpers
@@ -202,10 +203,19 @@ export function registerRoutes(app: Express, storage: IStorage) {
         streak = await storage.createStreak(userId);
       }
 
-      // Merge streak into progress response for backward compatibility
+      // Calculate level and progress from total points
+      const levelInfo = calculateLevel(progress.totalPoints);
+      const unlockedLevelBadges = getUnlockedBadges(levelInfo.level);
+
+      // Merge streak and level info into progress response
       res.json({
         ...progress,
         currentStreak: streak.current,
+        level: levelInfo.level,
+        levelProgress: levelInfo.progressToNext,
+        nextLevelAt: levelInfo.pointsForNextLevel,
+        pointsNeededForNext: levelInfo.pointsNeededForNext,
+        unlockedBadges: unlockedLevelBadges.map(b => b.id),
       });
     } catch (error) {
       console.error("Progress error:", error);

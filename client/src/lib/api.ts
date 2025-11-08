@@ -52,6 +52,11 @@ export interface UserProgress {
   totalPoints: number;
   badges: string[];
   lastPracticeDate: string | null;
+  level?: number;
+  levelProgress?: number;
+  nextLevelAt?: number;
+  pointsNeededForNext?: number;
+  unlockedBadges?: string[];
 }
 
 export interface VocalMetricsPayload {

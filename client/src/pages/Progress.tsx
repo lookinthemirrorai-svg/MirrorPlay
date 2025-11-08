@@ -2,16 +2,29 @@ import { useEffect, useState } from "react";
 import BadgeCollection from "@/components/BadgeCollection";
 import SessionHistory from "@/components/SessionHistory";
 import StreakCounter from "@/components/StreakCounter";
+import LevelDisplay from "@/components/LevelDisplay";
 import { motion } from "framer-motion";
 import { getUserProgress, getSessions, type UserProgress, type Session } from "@/lib/api";
 
-const BADGE_DEFINITIONS = [
+// Achievement badges (earned through specific actions)
+const ACHIEVEMENT_BADGES = [
   { id: 'first-steps', name: 'First Steps', description: 'Complete your first practice' },
   { id: '3-day-streak', name: '3-Day Streak', description: 'Practice for 3 days in a row' },
   { id: 'week-warrior', name: 'Week Warrior', description: 'Complete a 7-day streak' },
   { id: 'perfect-score', name: 'Perfect Score', description: 'Score 95+ in any tone' },
   { id: 'calm-master', name: 'Calm Master', description: 'Score 90+ in calm tone 5 times' },
   { id: 'explorer', name: 'Explorer', description: 'Try all tone categories' },
+];
+
+// Level badges (earned by reaching specific levels)
+const LEVEL_BADGES = [
+  { id: 'beginner', name: 'Beginner', description: 'Started your peace journey', requiredLevel: 1 },
+  { id: 'balanced', name: 'Balanced', description: 'Achieved level 5 - Finding balance', requiredLevel: 5 },
+  { id: 'grounded', name: 'Grounded', description: 'Achieved level 10 - Deeply grounded', requiredLevel: 10 },
+  { id: 'empath', name: 'Empath', description: 'Achieved level 15 - Master of empathy', requiredLevel: 15 },
+  { id: 'zen-master', name: 'Zen Master', description: 'Achieved level 20 - True zen mastery', requiredLevel: 20 },
+  { id: 'peace-keeper', name: 'Peace Keeper', description: 'Achieved level 30 - Guardian of peace', requiredLevel: 30 },
+  { id: 'enlightened', name: 'Enlightened', description: 'Achieved level 50 - Fully enlightened', requiredLevel: 50 },
 ];
 
 export default function Progress() {
@@ -49,10 +62,18 @@ export default function Progress() {
     }
   };
 
-  const badges = BADGE_DEFINITIONS.map(badge => ({
+  // Combine achievement badges and level badges
+  const achievementBadges = ACHIEVEMENT_BADGES.map(badge => ({
     ...badge,
     earned: progress?.badges.includes(badge.id) || false,
   }));
+
+  const levelBadges = LEVEL_BADGES.map(badge => ({
+    ...badge,
+    earned: progress?.unlockedBadges?.includes(badge.id) || false,
+  }));
+
+  const allBadges = [...achievementBadges, ...levelBadges];
 
   const sessionItems = sessions.map(session => ({
     id: session.id,
@@ -87,6 +108,16 @@ export default function Progress() {
           </p>
         </motion.div>
 
+        {progress && progress.level !== undefined && (
+          <LevelDisplay
+            level={progress.level}
+            currentPoints={progress.totalPoints}
+            nextLevelAt={progress.nextLevelAt || 0}
+            levelProgress={progress.levelProgress || 0}
+            pointsNeededForNext={progress.pointsNeededForNext || 0}
+          />
+        )}
+
         {progress && (
           <StreakCounter
             currentStreak={progress.currentStreak}
@@ -96,7 +127,7 @@ export default function Progress() {
         )}
 
         <div className="grid md:grid-cols-2 gap-6">
-          <BadgeCollection badges={badges} />
+          <BadgeCollection badges={allBadges} />
           <SessionHistory sessions={sessionItems} />
         </div>
       </div>
