@@ -1,13 +1,18 @@
 import { useState } from "react";
-import { Elements, PaymentElement, useStripe, useElements } from '@stripe/react-stripe-js';
-import { loadStripe } from '@stripe/stripe-js';
+import {
+  Elements,
+  PaymentElement,
+  useStripe,
+  useElements,
+} from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { Loader2 } from "lucide-react";
 
 if (!import.meta.env.VITE_STRIPE_PUBLIC_KEY) {
-  throw new Error('Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY');
+  throw new Error("Missing required Stripe key: VITE_STRIPE_PUBLIC_KEY");
 }
 const stripePromise = loadStripe(import.meta.env.VITE_STRIPE_PUBLIC_KEY);
 
@@ -54,7 +59,9 @@ function CheckoutForm({ packageId, onSuccess, onClose }: CheckoutFormProps) {
         throw new Error("Payment intent not returned");
       }
 
-      await apiRequest("POST", "/api/pt/purchase", { paymentIntentId: paymentIntent.id });
+      await apiRequest("POST", "/api/pt/purchase", {
+        paymentIntentId: paymentIntent.id,
+      });
 
       toast({
         title: "Payment Successful!",
@@ -76,7 +83,7 @@ function CheckoutForm({ packageId, onSuccess, onClose }: CheckoutFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <PaymentElement />
-      
+
       <div className="flex gap-3">
         <Button
           type="button"
@@ -115,10 +122,19 @@ interface StripeCheckoutProps {
   onClose: () => void;
 }
 
-export function StripeCheckout({ clientSecret, packageId, onSuccess, onClose }: StripeCheckoutProps) {
+export function StripeCheckout({
+  clientSecret,
+  packageId,
+  onSuccess,
+  onClose,
+}: StripeCheckoutProps) {
   return (
     <Elements stripe={stripePromise} options={{ clientSecret }}>
-      <CheckoutForm packageId={packageId} onSuccess={onSuccess} onClose={onClose} />
+      <CheckoutForm
+        packageId={packageId}
+        onSuccess={onSuccess}
+        onClose={onClose}
+      />
     </Elements>
   );
 }

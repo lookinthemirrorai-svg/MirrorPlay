@@ -202,6 +202,9 @@ export const userProgress = pgTable("user_progress", {
   dailyGiftsSent: integer("daily_gifts_sent").default(0).notNull(),
   lastGiftReset: timestamp("last_gift_reset"),
   peaceTokens: integer("peace_tokens").default(0).notNull(),
+  lastWeeklyBonusDate: timestamp("last_weekly_bonus_date"),
+  weeklyInsightCard: json("weekly_insight_card"),
+  lastInsightCardDate: timestamp("last_insight_card_date"),
 });
 
 export const vocalMetrics = pgTable(

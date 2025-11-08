@@ -710,9 +710,7 @@ export class DatabaseStorage implements IStorage {
       .limit(limit);
   }
 
-  async checkPaymentIntentProcessed(
-    paymentIntentId: string,
-  ): Promise<boolean> {
+  async checkPaymentIntentProcessed(paymentIntentId: string): Promise<boolean> {
     const [existing] = await db
       .select()
       .from(ptLedger)

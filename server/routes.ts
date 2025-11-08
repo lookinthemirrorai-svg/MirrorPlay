@@ -14,10 +14,15 @@ import {
   calculateBadgePP,
 } from "./lib/practiceRewards";
 import { PT_PACKAGES, calculatePTBonus } from "./lib/peaceTokens";
+import { SUBSCRIPTION_TIERS, type TierName } from "./lib/subscriptionTiers";
+import {
+  checkAndAwardWeeklyPTBonus,
+  generateWeeklyInsightCard,
+} from "./lib/weeklyBenefits";
 import Stripe from "stripe";
 
 if (!process.env.STRIPE_SECRET_KEY) {
-  throw new Error('Missing required Stripe secret: STRIPE_SECRET_KEY');
+  throw new Error("Missing required Stripe secret: STRIPE_SECRET_KEY");
 }
 const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
 
@@ -168,7 +173,11 @@ export function registerRoutes(app: Express, storage: IStorage) {
         streak = await storage.createStreak(userId);
       }
 
-      // Streak calc by days
+      // Streak calc by days with freeze/grace period
+      const userSub = await storage.getSubscription(userId);
+      const tier = userSub?.tier || "free";
+      const streakProtection = SUBSCRIPTION_TIERS[tier as TierName]?.streakProtection || 1;
+      
       const last = streak.lastCheckin ? new Date(streak.lastCheckin) : null;
       const dayDiff = last
         ? Math.floor((+startOfDay(now) - +startOfDay(last)) / 86400000)
@@ -178,7 +187,9 @@ export function registerRoutes(app: Express, storage: IStorage) {
           ? (streak.current || 0) + 1
           : dayDiff === 0
             ? streak.current || 1
-            : 1;
+            : dayDiff !== null && dayDiff <= streakProtection
+              ? streak.current || 1
+              : 1;
 
       const totalPractices = (progress.totalPractices || 0) + 1;
       const totalPoints = (progress.totalPoints || 0) + result.score;
@@ -528,6 +539,23 @@ export function registerRoutes(app: Express, storage: IStorage) {
         });
       }
 
+      // Get user subscription tier
+      const userSub = await storage.getSubscription(userId);
+      const tier = userSub?.tier || "free";
+
+      // Check and award weekly benefits
+      const weeklyBonus = await checkAndAwardWeeklyPTBonus(
+        userId,
+        tier,
+        storage,
+      );
+      const insightCard = await generateWeeklyInsightCard(userId, tier, storage);
+
+      // Refresh progress if bonus was awarded
+      if (weeklyBonus.awarded) {
+        progress = (await storage.getUserProgress(userId))!;
+      }
+
       // Fetch streak separately
       let streak = await storage.getStreak(userId);
       if (!streak) {
@@ -548,6 +576,8 @@ export function registerRoutes(app: Express, storage: IStorage) {
         nextLevelAt: levelInfo.pointsForNextLevel,
         pointsNeededForNext: levelInfo.pointsNeededForNext,
         unlockedBadges: unlockedLevelBadges.map((b) => b.id),
+        weeklyBonusAwarded: weeklyBonus.awarded,
+        weeklyInsightCard: insightCard.insightCard,
       });
     } catch (error) {
       console.error("Progress error:", error);
@@ -1113,14 +1143,14 @@ export function registerRoutes(app: Express, storage: IStorage) {
         return res.status(400).json({ error: "Missing payment intent ID" });
       }
 
-      const alreadyProcessed = await storage.checkPaymentIntentProcessed(
-        paymentIntentId,
-      );
+      const alreadyProcessed =
+        await storage.checkPaymentIntentProcessed(paymentIntentId);
       if (alreadyProcessed) {
         return res.status(400).json({ error: "Payment already processed" });
       }
 
-      const paymentIntent = await stripe.paymentIntents.retrieve(paymentIntentId);
+      const paymentIntent =
+        await stripe.paymentIntents.retrieve(paymentIntentId);
 
       if (paymentIntent.status !== "succeeded") {
         return res.status(400).json({ error: "Payment not completed" });

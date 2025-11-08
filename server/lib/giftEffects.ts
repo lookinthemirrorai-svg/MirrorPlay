@@ -51,16 +51,17 @@ export async function applyGiftEffect(
   switch (giftKind) {
     case "encouragement": {
       // Give receiver +25 PP bonus
+      const encouragementGift = GIFT_TYPES.encouragement;
       const wallet =
         (await storage.getWallet(userId)) ||
         (await storage.createWallet(userId));
-      const newBalance = (wallet.balance || 0) + giftType.ppBonus;
+      const newBalance = (wallet.balance || 0) + encouragementGift.ppBonus;
       await storage.updateWallet(userId, newBalance);
 
       // Create ledger entry
       await storage.createLedger({
         userId,
-        delta: giftType.ppBonus,
+        delta: encouragementGift.ppBonus,
         reason: "Gift: Encouragement",
         refId: null,
       });
@@ -68,7 +69,7 @@ export async function applyGiftEffect(
       return {
         effectApplied: "PP Bonus",
         details: {
-          ppAwarded: giftType.ppBonus,
+          ppAwarded: encouragementGift.ppBonus,
           newBalance,
         },
       };
@@ -105,6 +106,7 @@ export async function applyGiftEffect(
 
     case "growth_boost": {
       // 2x PP multiplier for next 3 practice sessions
+      const boostGift = GIFT_TYPES.growth_boost;
       const progress =
         (await storage.getUserProgress(userId)) ||
         (await storage.createUserProgress({
@@ -123,7 +125,7 @@ export async function applyGiftEffect(
       // Activate or refresh growth boost
       activeBoosts.growthBoost = {
         active: true,
-        sessionsRemaining: giftType.sessions,
+        sessionsRemaining: boostGift.sessions,
       };
 
       await storage.updateUserProgress(userId, {
@@ -133,14 +135,15 @@ export async function applyGiftEffect(
       return {
         effectApplied: "Growth Boost Activated",
         details: {
-          multiplier: giftType.multiplier,
-          sessionsRemaining: giftType.sessions,
+          multiplier: boostGift.multiplier,
+          sessionsRemaining: boostGift.sessions,
         },
       };
     }
 
     case "reflection_gem": {
       // Unlock premium prompt category for 24 hours
+      const gemGift = GIFT_TYPES.reflection_gem;
       const progress =
         (await storage.getUserProgress(userId)) ||
         (await storage.createUserProgress({
@@ -156,7 +159,7 @@ export async function applyGiftEffect(
         reflectionGem: { active: false, expiresAt: null },
       };
 
-      const expiresAt = new Date(Date.now() + giftType.duration);
+      const expiresAt = new Date(Date.now() + gemGift.duration);
 
       activeBoosts.reflectionGem = {
         active: true,

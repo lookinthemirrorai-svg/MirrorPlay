@@ -15,7 +15,7 @@ export const SUBSCRIPTION_TIERS = {
     dailyGiftLimit: 5,
     ppMultiplier: 1.5,
     streakProtection: 2,
-    features: ["all_challenges", "priority_insights"],
+    features: ["all_challenges", "priority_insights", "weekly_insight_card"],
   },
   pro_mind: {
     name: "Pro Mind",
@@ -24,12 +24,16 @@ export const SUBSCRIPTION_TIERS = {
     dailyGiftLimit: -1, // -1 means unlimited
     ppMultiplier: 2.0,
     streakProtection: 3,
+    weeklyPTBonus: 200,
     features: [
       "all_challenges",
       "priority_insights",
+      "weekly_insight_card",
       "advanced_coaching",
       "premium_challenges",
       "avatar_generation",
+      "all_premium_gifts",
+      "weekly_pt_bonus",
     ],
   },
 } as const;
@@ -75,5 +79,5 @@ export function getTierInfo(tier: string) {
 export function hasFeature(tier: string, feature: string): boolean {
   const tierInfo =
     SUBSCRIPTION_TIERS[tier as TierName] || SUBSCRIPTION_TIERS.free;
-  return tierInfo.features.includes(feature);
+  return tierInfo.features.includes(feature as any);
 }

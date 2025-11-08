@@ -12,7 +12,14 @@ import Subscription from "@/pages/Subscription";
 import PeaceTokens from "@/pages/PeaceTokens";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Home as HomeIcon, TrendingUp, Award, Gift, Crown, Coins } from "lucide-react";
+import {
+  Home as HomeIcon,
+  TrendingUp,
+  Award,
+  Gift,
+  Crown,
+  Coins,
+} from "lucide-react";
 import { useEffect } from "react";
 
 function Router() {
