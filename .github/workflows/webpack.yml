@@ -26,3 +26,9 @@ jobs:
       run: |
         npm install
         npx webpack
+      - name: notify vercel
+        uses: vercel/repository-dispatch/actions/status@v1
+        with:
+          name: Vercel - mirror-play: final check
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
